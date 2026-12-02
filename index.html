@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>집합건물 평가 작성기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, benchmarked on EXACT 집합건물
+   IDEA a desk form that walks one appraisal file through four stages
+   PICTURE the live step form itself, with the result sheet on step 4
+   COLOUR white cards on cool grey, navy #1a2340 lead, green for go, amber for warnings
+   TYPE Noto Sans KR 800 + Noto Sans KR
+   LAYOUT laptop: left file panel / centre steps / right memo; phone: stacked, panels fold */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#11141a);--card:light-dark(#fff,#1a1e26);--ink:light-dark(#1a2030,#e7eaf0);--mu:light-dark(#687387,#9aa3b2);--bd:light-dark(#dde2ea,#2f3644);--nv:light-dark(#1a2340,#6f8fe0);--nvt:light-dark(#fff,#0b1020);--top:#151c33;--sf:light-dark(#e7eaf0,#262c38);--bl:light-dark(#eef4fd,#1b2433);--bb:light-dark(#c9dcf6,#33445f);--gr:#13996a;--bu:#2563eb;--am:light-dark(#b07200,#f0b84a);--okb:light-dark(#d9f5e8,#173328);--okt:light-dark(#11734f,#7fe0b3);--yb:light-dark(#fdf0c6,#3a3117);--yt:light-dark(#8a6200,#f0cf74);--rd:#e03131}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:7px}
+input,select,textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;width:100%}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--bu);outline-offset:-1px}
+.topbar{background:var(--top);color:#fff;display:flex;align-items:center;gap:14px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
+.topbar b{font-size:15px;font-weight:800;white-space:nowrap}
+.mt{background:transparent;color:#c6cde0;padding:7px 14px;font-weight:700}
+.mt.on{background:var(--bu);color:#fff}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr) 260px;gap:0;min-height:calc(100svh - 52px)}
+.side{background:var(--top);color:#dfe4f2;padding:14px}
+.side h3{font-size:14px;margin:0 0 12px;display:flex;justify-content:space-between}
+.side small{color:#8f9abb;display:block;font-size:12px}
+.side .v{font-size:13px;margin:2px 0 10px;color:#fff}
+.side select{background:#222b47;color:#fff;border-color:#33406a}
+.fold{background:none;color:#8f9abb;font-size:12px;padding:0}
+.main{padding:12px 14px 40px}
+.memo{background:var(--card);border-left:1px solid var(--bd);padding:14px}
+.memo h3{font-size:14px;margin:0 0 4px;display:flex;justify-content:space-between}
+.memo small{color:var(--mu);font-size:12px}
+.shell.ns{grid-template-columns:0 minmax(0,1fr) 260px}.shell.nm{grid-template-columns:210px minmax(0,1fr) 0}.shell.ns.nm{grid-template-columns:0 minmax(0,1fr) 0}
+.shell.ns .side,.shell.nm .memo{display:none}
+.reopen{position:fixed;bottom:16px;background:var(--nv);color:var(--nvt);padding:6px 10px;font-size:12px;z-index:5}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--nv)}
+.card.info{background:var(--bl);border-color:var(--bb)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{background:var(--nv);color:var(--nvt);padding:8px 14px;font-weight:700}
+.b.s{background:var(--sf);color:var(--ink);font-weight:500}
+.b.g{background:var(--gr);color:#fff}.b.u{background:var(--bu);color:#fff}
+.b.sm{padding:4px 10px;font-size:12px}
+.warn{color:var(--am);font-size:12px}
+.sp{flex:1}
+.bd{padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;background:var(--okb);color:var(--okt);white-space:nowrap}.bd.y{background:var(--yb);color:var(--yt)}
+.crumb{color:var(--mu);font-size:12px;margin:12px 2px 6px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:3px solid var(--rd)}
+.pill{background:var(--sf);color:var(--mu);padding:7px 14px;border-radius:20px;font-weight:700;font-size:13px}
+.pill.on{background:var(--nv);color:var(--nvt)}.pill.dn{color:var(--ink)}
+.seg{display:inline-flex;gap:6px}
+.fg{display:grid;grid-template-columns:120px minmax(0,1fr) 120px minmax(0,1fr);gap:8px 12px;align-items:center}
+.fg label{font-size:13px;color:var(--mu)}
+.fg .w3{grid-column:span 3}
+.hint{font-size:12px;color:var(--mu);margin:4px 0 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--bd);padding:5px 6px;font-size:13px;text-align:center}
+th{background:var(--sf);font-weight:700;white-space:nowrap}
+td input{padding:4px 6px;font-size:13px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.x{background:none;color:var(--mu);font-size:15px;padding:0 4px}
+.paste{border:2px dashed var(--bb);border-radius:8px;padding:10px;background:var(--bl);margin-bottom:8px}
+.paste b{font-size:13px}
+.tq{cursor:pointer;color:var(--bu);text-decoration:underline dotted}
+.ok{display:inline-block;background:var(--okb);color:var(--okt);padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;margin-bottom:8px}
+.docs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.doc{background:var(--sf);color:var(--ink);padding:8px 12px;font-weight:600;font-size:13px}
+.doc.on{background:var(--nv);color:var(--nvt)}
+pre{white-space:pre-wrap;word-break:keep-all;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:14px;font:13px/1.75 "Noto Sans KR",sans-serif;margin:0;max-height:560px;overflow:auto}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-bottom:12px}
+.kp div{background:var(--bl);border:1px solid var(--bb);border-radius:8px;padding:10px 12px}
+.kp span{display:block;font-size:12px;color:var(--mu)}.kp b{font-size:clamp(17px,2.2vw,22px);white-space:nowrap}
+.nav{display:flex;gap:8px;margin-top:4px}
+.ml{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.ml li{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:13px;position:relative;white-space:pre-wrap;overflow-wrap:anywhere}
+.ml li img{display:block;border-radius:6px;margin-top:4px}
+.ml .x{position:absolute;top:4px;right:4px}
+.saved{display:grid;gap:6px}
+.keyrow{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.keyrow input{flex:1}
+.kst{font-size:12px;color:var(--am);white-space:nowrap}.kst.ok{color:var(--okt)}
+.pl{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.pl li{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:3px 6px 3px 10px;font-size:12px;max-width:100%}
+.pl li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl li em{font-style:normal;color:var(--mu)}
+.pl li.done{border-color:var(--gr)}.pl li.err{border-color:var(--rd)}
+.filled{background:var(--okb)!important;transition:background 1.5s}
+.foot{text-align:center;color:var(--mu);font-size:12px;margin-top:18px}
+@media(max-width:1000px){.shell,.shell.ns,.shell.nm,.shell.ns.nm{grid-template-columns:minmax(0,1fr)}.side,.memo{border:0}.shell.ns .side,.shell.nm .memo{display:none}.memo{order:3}}
+@media(max-width:640px){.fg{grid-template-columns:minmax(0,1fr)}.fg .w3{grid-column:auto}.fg label{margin-top:4px}.topbar b{font-size:14px}}
+</style>
+</head>
+<body>
+
+<div class="topbar"><b>🏢 집합건물 평가 작성기</b><span class="seg"><button class="mt on" id="mS">단일 호수</button><button class="mt" id="mM">여러 호수</button></span></div>
+
+<div class="shell" id="shell">
+<aside class="side">
+ <h3>📋 대상물건 <button class="fold" id="fs">◀ 접기</button></h3>
+ <small>평가목적</small><div class="v" id="sPu">일반거래(시가참고)</div>
+ <small>소재지</small><div class="v" id="sAd">-</div>
+ <small>건물 · 호</small><div class="v" id="sBn">-</div>
+ <small>평가면적</small><div class="v" id="sAr">-</div>
+ <small>비준단가</small><div class="v" id="sUp">-</div>
+ <small>평가액</small><div class="v" id="sVal">-</div>
+</aside>
+
+<main class="main">
+ <div class="card bar" style="padding:10px 12px">
+  <button class="b" id="nw">+ 새 평가서</button><button class="b s" id="svb">📂 저장된 건 (0)</button>
+  <span class="warn">⚠ 접수번호 입력 시 자동저장</span><span class="sp"></span>
+  <span class="bd" id="bC">사례 0 | 선정 0</span><span class="bd y" id="bP">전례 0</span>
+ </div>
+ <div class="card" id="savedBox" hidden><h2>저장된 건</h2><div class="saved" id="savedList"></div></div>
+
+ <div class="crumb">거래사례비교법 · <span id="cType">주거용</span></div>
+ <div class="steps" id="steps">
+  <button class="pill on" data-g="1">① 대상물건개요</button><button class="pill" data-g="2">② 접수개요</button><button class="pill" data-g="3">③ 사례 등 입력</button><button class="pill" data-g="4">④ 가격산출</button>
+ </div>
+
+ <!-- STEP 1 -->
+ <section data-s="1">
+  <div class="card bar"><b style="margin-right:6px">물건 유형</b>
+   <button class="b" id="tR">주거용</button><button class="b s" id="tC">비주거용</button>
+   <span class="hint" style="margin:0">비주거용 선택 시 시점수정이 자본수익률(상업용 임대동향) 방식으로 전환됩니다</span></div>
+  <div class="card info"><h2>📄 공부서류 PDF 업로드</h2>
+   <div class="keyrow">
+    <b style="white-space:nowrap">🔑 API 키</b>
+    <input type="password" id="apiKey" placeholder="sk-ant-... (console.anthropic.com에서 발급)" autocomplete="off" spellcheck="false">
+    <button class="b s sm" id="keyTog">보기</button>
+    <span class="kst" id="keySt">⚠ 필요</span>
+   </div>
+   <div class="hint" style="margin:10px 0">등기, 전유부, 총괄표제부, 표제부, 토이계 등 PDF를 업로드하면 자동으로 데이터를 인식합니다.</div>
+   <input type="file" id="pdfIn" accept="application/pdf,.pdf" multiple hidden>
+   <div class="bar"><button class="b u" id="pdfAdd">+ PDF 추가</button><button class="b g" id="pdfRun">🤖 자동 인식</button><span class="hint" id="pdfMsg" style="margin:0"></span></div>
+   <ul class="pl" id="pdfList"></ul>
+   <div class="hint" style="margin:8px 0 0">API 키는 이 브라우저에만 저장되고, PDF는 인식할 때 Anthropic API로만 전송됩니다.</div>
+  </div>
+  <div class="card"><h2>대상물건 정보</h2>
+   <div class="fg" id="unitSingle">
+    <label>지번주소</label><input data-k="jibun" placeholder="서울특별시 ○○구 ○○동 123">
+    <label>도로명주소</label><input data-k="road" placeholder="서울특별시 ○○구 ○○로 45">
+    <label>건물명</label><input data-k="bname" placeholder="○○아파트">
+    <label>종류</label><input data-k="kind" placeholder="공동주택(아파트)">
+    <label>동</label><input data-k="dong" placeholder="101동">
+    <label>층</label><input data-k="floor" placeholder="15">
+    <label>호</label><input data-k="ho" placeholder="1503호">
+    <label>전유면적(㎡)</label><input data-k="exArea" inputmode="decimal" placeholder="84.97">
+    <label>공용면적(㎡)</label><input data-k="coArea" inputmode="decimal">
+    <label>대지권면적(㎡)</label><input data-k="landArea" inputmode="decimal" placeholder="58/4932 또는 32.50">
+    <label>사용승인일</label><input data-k="approve" placeholder="20260312 → 자동변환">
+    <label>용도지역</label><input data-k="zone" placeholder="제2종일반주거지역">
+    <label>주구조</label><input data-k="struct" placeholder="철근콘크리트구조">
+    <label>소유자</label><input data-k="owner">
+    <label>주용도(표제부)</label><input data-k="useT" placeholder="공동주택(아파트)">
+    <label>주용도(전유부)</label><input data-k="useE" placeholder="아파트">
+   </div>
+   <div id="unitMulti" hidden>
+    <div class="fg" style="margin-bottom:10px">
+     <label>지번주소</label><input data-k="jibun2" placeholder="서울특별시 ○○구 ○○동 123">
+     <label>건물명</label><input data-k="bname2" placeholder="○○오피스텔">
+    </div>
+    <div class="hint">호수 목록 · 엑셀에서 「동 / 층 / 호 / 전유면적 / 대지권 / 개별요인」 열을 복사해 아래 칸에 붙여넣으면 자동 추가됩니다.</div>
+    <textarea id="uPaste" placeholder="엑셀에서 복사 후 여기에 Ctrl+V" style="min-height:44px;margin-bottom:8px"></textarea>
+    <div class="scroll"><table><thead><tr><th>동</th><th>층</th><th>호</th><th>전유면적(㎡)</th><th>대지권(㎡)</th><th>개별요인</th><th></th></tr></thead><tbody id="uB"></tbody></table></div>
+    <button class="b s sm" id="uAdd" style="margin-top:8px">+ 호수 추가</button>
+   </div>
+  </div>
+  <div class="card"><h2>건물 개요 (의견서용)</h2><div class="fg">
+   <label>단지규모(동/세대)</label><input data-k="scale" placeholder="12개동 / 1,024세대">
+   <label>대지면적(㎡)</label><input data-k="siteArea" placeholder="58,214.3">
+   <label>연면적(㎡)</label><input data-k="gfa">
+   <label>층수(지상/지하)</label><input data-k="floors" placeholder="21/ 2">
+   <label>층별면적(명세표용)</label><textarea data-k="floorAreas" class="w3" placeholder="지1층 54.534&#10;1층 134.328&#10;2층 ~ 3층 각 522.225"></textarea>
+   <label>구조(명세표·등기)</label><input data-k="structReg" class="w3" placeholder="철근콘크리트조 (철근)콘크리트지붕 · 비우면 주구조 사용">
+  </div></div>
+  <div class="card"><h2>토지이용계획 (의견서용)</h2>
+   <div class="hint">토지이음(eum.go.kr)의 「지역·지구등 지정여부」 내용을 복사해 붙여넣으세요. 머리문구와 불필요한 줄바꿈은 자동 정리됩니다.</div>
+   <textarea data-k="landUse" placeholder="토지이음에서 복사한 지역·지구 내용 붙여넣기"></textarea>
+  </div>
+  <div class="card"><h2>평가면적</h2><div class="fg">
+   <label>면적 옵션</label><select data-k="areaOpt"><option>전유면적 그대로</option><option>지분평가</option><option>면적사정</option></select>
+   <label id="aoL">평가면적(㎡)</label><input data-k="areaVal" id="aoV" placeholder="전유면적과 같음">
+  </div></div>
+ </section>
+
+ <!-- STEP 2 -->
+ <section data-s="2" hidden>
+  <div class="card"><h2>감정평가 개요</h2><div class="fg">
+   <label>접수번호</label><input data-k="no" placeholder="HI260305-2601">
+   <label>의뢰인</label><input data-k="client" placeholder="○○은행">
+   <label>의뢰일(청구서용)</label><input data-k="reqDate" placeholder="20260310 → 자동변환">
+   <label>평가목적</label><input data-k="purpose" value="일반거래(시가참고)">
+   <label>제출처</label><input data-k="submit" placeholder="국세청 및 관할세무서">
+   <label>평가구분</label><input data-k="kindEv" placeholder="상속 / 증여 등">
+   <label>기준시점</label><input data-k="baseDate" placeholder="20260310 → 자동변환">
+   <label>기준시점근거</label><select data-k="baseWhy"><option>선택</option><option>의뢰일인</option><option>현장조사완료일인</option><option>귀 제시일인</option></select>
+   <label>현장조사기간</label><input data-k="survey" placeholder="20260310 ~ 20260311">
+   <label>작성일자</label><input data-k="writeDate" id="wDate">
+   <label>기준가치</label><input data-k="value" value="시장가치">
+   <label>소유자</label><input data-k="owner2" placeholder="①의 소유자와 같으면 비워두세요">
+   <label>감정평가조건</label><input data-k="cond" value="-">
+   <label>목록표시근거</label><input data-k="listBasis" value="등기사항전부증명서, 귀 제시목록 등">
+   <label>탁상가격</label><input data-k="desk" inputmode="numeric" placeholder="직접입력 (원)">
+  </div></div>
+ </section>
+
+ <!-- STEP 3 -->
+ <section data-s="3" hidden>
+  <div class="card"><h2>인근위치설명</h2><input data-k="loc" placeholder="지하철○호선 '○○역' 남측 인근"></div>
+  <div class="card"><h2>인근가격수준</h2>
+   <div class="bar" style="gap:6px">
+    <span>인근 유사</span><input data-k="lvlRef" style="width:150px" placeholder="84.97">
+    <span>(</span><select data-k="lvlBy" style="width:120px"><option>전유면적</option><option>타입</option><option>전/후면</option><option>층</option><option>면적</option></select><span>기준) @</span>
+    <input data-k="lvlLo" style="width:130px" placeholder="12,000,000"><span>~ @</span>
+    <input data-k="lvlHi" style="width:130px" placeholder="13,000,000"><span>원/㎡ 내외 수준</span>
+   </div>
+   <div class="hint" style="margin-top:10px">비고</div>
+   <textarea data-k="lvlNote" placeholder="가격수준 아래에 들어갈 문구 (여러 줄 가능)"></textarea>
+  </div>
+  <div class="card"><h2>거래사례 입력 (카이스)</h2>
+   <div class="paste"><b>📋 카이스에서 복사 → Ctrl+V (자동 추가)</b>
+    <textarea id="cPaste" placeholder="카이스에서 복사 후 여기에 Ctrl+V&#10;머리행(소재지·건물명·전유면적·거래금액·거래일 등)이 있으면 열을 자동으로 맞춥니다." style="margin-top:6px"></textarea></div>
+   <div class="scroll"><table style="min-width:860px"><thead><tr><th>기호</th><th>소재지</th><th>건물명</th><th>동/층/호</th><th>전유면적(㎡)</th><th>거래금액(원)</th><th>거래시점</th><th></th></tr></thead><tbody id="cB"></tbody></table></div>
+   <button class="b s sm" id="cAdd" style="margin-top:8px">+ 사례 직접 추가</button>
+  </div>
+  <div class="card"><h2>평가전례 입력 (카파허브)</h2>
+   <div class="paste"><b>📋 카파허브에서 복사 → Ctrl+V (자동 추가)</b>
+    <textarea id="pPaste" placeholder="카파허브에서 복사 후 여기에 Ctrl+V" style="margin-top:6px"></textarea></div>
+   <div class="scroll"><table style="min-width:760px"><thead><tr><th>기호</th><th>소재지</th><th>건물명</th><th>기준시점</th><th>평가목적</th><th>단가(원/㎡)</th><th></th></tr></thead><tbody id="pB"></tbody></table></div>
+   <button class="b s sm" id="pAdd" style="margin-top:8px">+ 전례 직접 추가</button>
+  </div>
+ </section>
+
+ <!-- STEP 4 -->
+ <section data-s="4" hidden>
+  <div class="card"><h2>사례 선택</h2>
+   <div class="scroll"><table style="min-width:900px"><thead><tr><th>선정</th><th>기호</th><th>소재지</th><th>건물명</th><th>동/층/호</th><th>전유면적</th><th>단가</th><th>거래시점</th><th id="tqH">시점수정치</th><th>지역요인</th><th>개별요인</th><th>비준단가</th></tr></thead><tbody id="sB"></tbody></table></div>
+   <div class="hint" id="selNote"></div>
+  </div>
+  <div class="card"><h2>가격산출</h2>
+   <div class="kp" id="kp"></div>
+   <div class="fg" style="margin-bottom:10px">
+    <label>비준단가 결정</label><select data-k="upMode"><option value="avg">선정 사례 평균</option><option value="med">선정 사례 중앙값</option><option value="man">직접 결정</option></select>
+    <label>결정 단가(원/㎡)</label><input data-k="upMan" id="upMan" placeholder="직접 결정 시 입력">
+    <label>절사 단위</label><select data-k="round"><option value="1000000">백만원 미만</option><option value="10000000">천만원 미만</option><option value="100000000">억원 미만</option><option value="10000">만원 미만</option></select>
+   </div>
+   <span class="ok">✅ 템플릿 준비됨</span>
+   <div class="docs" id="docs">
+    <button class="doc on" data-d="op">3. 의견서</button><button class="doc" data-d="cf">0. 확약서</button><button class="doc" data-d="bk">2. 괄호감정표</button><button class="doc" data-d="sp">4. 명세표</button><button class="doc" data-d="cv">1. 표지·청구서</button>
+   </div>
+   <pre id="out"></pre>
+   <div class="bar" style="margin-top:8px"><button class="b g" id="cp">📋 복사</button><span class="hint" style="margin:0">한글·엑셀 서식 파일 생성은 이 페이지에서 할 수 없어, 문안을 복사해 기존 서식에 붙여넣는 방식입니다.</span></div>
+  </div>
+  <div class="card"><h2>📨 표지 · 청구서 · 회보서</h2>
+   <div class="hint">① 수수료 계산 사이트에서 예상평가액 입력 → 계산 → 「계산서1 복사」 → ② 아래에 붙여넣기</div>
+   <textarea data-k="feeText" placeholder="여기에 계산서1 전체를 붙여넣으세요 (하한 수수료 / 기준 수수료 줄 포함)"></textarea>
+   <div class="fg" style="margin-top:10px">
+    <label>기납부 착수금</label><input data-k="feePaid" value="300,000">
+    <label>특별용역비</label><input data-k="feeSpecial" value="0">
+    <label>산정 방식</label><select data-k="feeMode"><option>상한-하한</option><option>기준-하한</option><option>직접입력</option></select>
+    <label>수수료 요율</label><select data-k="feeRate"><option>하한요율</option><option>기준요율</option><option>상한요율</option></select>
+    <label>직접입력 수수료</label><input data-k="feeMan" placeholder="직접입력 선택 시">
+   </div>
+   <div class="kp" id="feeKp" style="margin-top:12px"></div>
+  </div>
+ </section>
+
+ <div class="nav"><button class="b s" id="pv">← 이전</button><button class="b" id="nx">다음 →</button><span class="sp"></span><button class="b s" id="ex">예시 불러오기</button></div>
+ <div class="foot">© 2026 · 개인 업무용 작성 보조 도구 · 결과는 감정평가사의 검토로 확정</div>
+</main>
+
+<aside class="memo">
+ <h3>📝 메모장 <button class="fold" id="fm" style="color:var(--mu)">접기 ▶</button></h3>
+ <small>이미지: Ctrl+V로 붙여넣기</small>
+ <textarea id="mIn" placeholder="텍스트 입력 후 Enter / 이미지 Ctrl+V" style="margin-top:8px"></textarea>
+ <button class="b u" id="mAdd" style="width:100%;margin-top:6px">+ 메모 추가</button>
+ <ul class="ml" id="mL"></ul>
+</aside>
+</div>
+<button class="reopen" id="roS" style="left:12px" hidden>▶ 대상물건</button>
+<button class="reopen" id="roM" style="right:12px" hidden>◀ 메모장</button>
+
+<script>
+{
+const $=i=>document.getElementById(i),Q=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=s=>{const v=parseFloat(String(s??'').replace(/[^0-9.\-]/g,''));return isFinite(v)?v:0};
+const F=n=>Math.round(n).toLocaleString('ko-KR');
+const SYM='가나다라마바사아자차카타파하';
+const S={mode:'single',type:'res',step:1,doc:'op',memo:[],units:[],cases:[],prec:[]};
+
+function won(n){n=Math.round(n);if(!n)return'영';const u=['','만','억','조'];let r='',i=0;while(n>0){const p=n%10000;if(p)r=p.toLocaleString('ko-KR')+u[i]+(r?' '+r:'');n=Math.floor(n/10000);i++}return r}
+function dfix(v){const d=String(v).replace(/\D/g,'');return d.length===8?d.slice(0,4)+'.'+d.slice(4,6)+'.'+d.slice(6):v}
+function landArea(v){const m=String(v).match(/([\d.]+)\s*\/\s*([\d.]+)/);return m?{txt:v,val:null,frac:[+m[1],+m[2]]}:{txt:v,val:N(v)}}
+const fv=k=>{const e=document.querySelector(`[data-k="${k}"]`);return e?e.value.trim():''};
+
+/* tables */
+const COLS={
+ uB:['dong','floor','ho','ex','land','ix'],
+ cB:['loc','bn','dfh','ex','price','date'],
+ pB:['loc','bn','date','purpose','up']};
+const LIST={uB:'units',cB:'cases',pB:'prec'};
+function drawTbl(id){
+ const rows=S[LIST[id]],cols=COLS[id];
+ $(id).innerHTML=rows.map((r,i)=>'<tr>'+(id!=='uB'?`<td>${SYM[i]||i+1}</td>`:'')+cols.map(c=>`<td><input data-r="${i}" data-c="${c}" value="${esc(r[c])}"${['ex','price','up','land','ix','floor'].includes(c)?' class="num"':''}></td>`).join('')+`<td><button class="x" data-del="${i}" aria-label="삭제">×</button></td></tr>`).join('');
+}
+Q('#uB,#cB,#pB').forEach(tb=>{
+ tb.addEventListener('input',e=>{const t=e.target;if(t.dataset.r==null)return;S[LIST[tb.id]][+t.dataset.r][t.dataset.c]=t.value;sync()});
+ tb.addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;S[LIST[tb.id]].splice(+d,1);drawTbl(tb.id);sync()});
+});
+$('uAdd').onclick=()=>{S.units.push({dong:'',floor:'',ho:'',ex:'',land:'',ix:'1.00'});drawTbl('uB');sync()};
+$('cAdd').onclick=()=>{S.cases.push({loc:'',bn:'',dfh:'',ex:'',price:'',date:'',sel:true,tq:'1.0000',rg:'1.00',ix:'1.00'});drawTbl('cB');sync()};
+$('pAdd').onclick=()=>{S.prec.push({loc:'',bn:'',date:'',purpose:'',up:''});drawTbl('pB');sync()};
+
+/* paste parsing (tab-separated, header-aware) */
+function parseTSV(txt,map){
+ const lines=txt.split(/\r?\n/).map(l=>l.split('\t')).filter(r=>r.some(c=>c.trim()));
+ if(!lines.length)return[];
+ let idx=null;const h=lines[0].map(c=>c.replace(/\s/g,''));
+ const found={};for(const k in map){const j=h.findIndex(c=>map[k].some(w=>c.includes(w)));if(j>-1)found[k]=j}
+ let body=lines;if(Object.keys(found).length>=2){idx=found;body=lines.slice(1)}
+ return body.map(r=>{const o={};Object.keys(map).forEach((k,i)=>{o[k]=(idx?(idx[k]!=null?r[idx[k]]:''):r[i])?.trim()??''});return o});
+}
+function onPaste(id,map,list,mk){
+ $(id).addEventListener('input',()=>{const t=$(id).value;if(!t.includes('\t')&&!t.includes('\n'))return;
+  const rows=parseTSV(t,map);rows.forEach(r=>S[list].push(mk(r)));$(id).value='';drawTbl({units:'uB',cases:'cB',prec:'pB'}[list]);sync()});
+}
+onPaste('cPaste',{loc:['소재지','주소'],bn:['건물명','단지'],dfh:['동','층','호'],ex:['전유','면적'],price:['거래금액','금액','가격'],date:['거래일','계약일','거래시점','일자']},'cases',r=>({...r,sel:true,tq:'1.0000',rg:'1.00',ix:'1.00'}));
+onPaste('pPaste',{loc:['소재지','주소'],bn:['건물명','건명'],date:['기준시점','가격시점','일자'],purpose:['목적'],up:['단가']},'prec',r=>r);
+onPaste('uPaste',{dong:['동'],floor:['층'],ho:['호'],ex:['전유'],land:['대지'],ix:['개별','보정']},'units',r=>({...r,ix:r.ix||'1.00'}));
+
+/* core calc */
+function subject(){
+ if(S.mode==='multi')return S.units.filter(u=>N(u.ex)).map(u=>({lab:[u.dong,u.floor&&u.floor+'층',u.ho].filter(Boolean).join(' '),ex:N(u.ex),land:u.land,ix:N(u.ix)||1}));
+ const ex=N(fv('exArea'));if(!ex)return[];
+ const opt=fv('areaOpt'),av=N(fv('areaVal'));
+ return[{lab:[fv('dong'),fv('floor')&&fv('floor')+'층',fv('ho')].filter(Boolean).join(' '),ex:opt!=='전유면적 그대로'&&av?av:ex,land:fv('landArea'),ix:1}];
+}
+function calc(){
+ const cs=S.cases.map((c,i)=>{const ex=N(c.ex),p=N(c.price),raw=ex&&p?p/ex:0,tq=N(c.tq)||1,rg=N(c.rg)||1,ix=N(c.ix)||1;return{...c,i,raw,tqv:tq,rgv:rg,ixv:ix,adj:raw*tq*rg*ix}});
+ const sel=cs.filter(c=>c.sel&&c.adj);
+ const arr=sel.map(c=>c.adj).sort((a,b)=>a-b);
+ const mode=fv('upMode');let up=0;
+ if(mode==='man')up=N(fv('upMan'));
+ else if(arr.length)up=mode==='med'?(arr.length%2?arr[(arr.length-1)/2]:(arr[arr.length/2-1]+arr[arr.length/2])/2):arr.reduce((a,b)=>a+b,0)/arr.length;
+ if(mode!=='man')up=Math.floor(up/10000)*10000;
+ const rd=N(fv('round'))||1000000;
+ const us=subject().map(u=>{const raw=up*u.ix*u.ex;return{...u,raw,val:Math.floor(raw/rd)*rd}});
+ const tot=us.reduce((a,u)=>a+u.val,0);
+ const ps=S.prec.filter(p=>N(p.up));
+ return{cs,sel,up,us,tot,ps};
+}
+
+/* step 4 select table */
+function drawSel(R){
+ const res=S.type==='res';
+ $('tqH').textContent=res?'시점수정치':'시점수정치(자본수익률)';
+ $('sB').innerHTML=R.cs.length?R.cs.map(c=>`<tr><td><input type="checkbox" data-s="${c.i}" ${c.sel?'checked':''} style="width:auto"></td><td>${SYM[c.i]||c.i+1}</td><td>${esc(c.loc)}</td><td>${esc(c.bn)}</td><td>${esc(c.dfh)}</td><td class="num">${esc(c.ex)}</td><td class="num">${c.raw?F(c.raw):'-'}</td><td>${esc(c.date)}</td><td><input class="num" data-q="${c.i}" data-f="tq" value="${esc(c.tq)}" style="width:80px"></td><td><input class="num" data-q="${c.i}" data-f="rg" value="${esc(c.rg)}" style="width:64px"></td><td><input class="num" data-q="${c.i}" data-f="ix" value="${esc(c.ix)}" style="width:64px"></td><td class="num"><b>${c.adj?F(c.adj):'-'}</b></td></tr>`).join('')
+  :`<tr><td colspan="12" style="color:var(--mu);padding:16px">③ 사례 등 입력에서 사례를 추가해주세요.</td></tr>`;
+ $('selNote').textContent=`※ 선정된 사례: ${R.sel.length}건 · 시점수정치 칸을 눌러 바로 입력하세요. `+(res?'주거용: 기준시점 지수 ÷ 거래시점 지수 (한국부동산원 아파트 매매가격지수 등).':'비주거용: (1 + 분기 자본수익률)^경과 분기수 (상업용 부동산 임대동향조사).');
+}
+$('sB').addEventListener('change',e=>{const s=e.target.dataset.s;if(s!=null){S.cases[+s].sel=e.target.checked;sync()}else if(e.target.dataset.q!=null)sync()});
+$('sB').addEventListener('input',e=>{const q=e.target.dataset.q;if(q!=null){S.cases[+q][e.target.dataset.f]=e.target.value;sync(true)}});
+
+/* documents */
+function doc(R){
+ const own=fv('owner2')||fv('owner')||'-',addr=S.mode==='multi'?fv('jibun2'):fv('jibun'),bn=S.mode==='multi'?fv('bname2'):fv('bname');
+ const res=S.type==='res',L=[];
+ const head=`접수번호 ${fv('no')||'-'} / 의뢰인 ${fv('client')||'-'}`;
+ if(S.doc==='op'){
+  L.push('감정평가 의견서','',head,'');
+  L.push('1. 대상물건 개요',`  소재지 : ${addr||'-'}${fv('road')&&S.mode!=='multi'?' ('+fv('road')+')':''}`,`  건물명 : ${bn||'-'} / ${fv('kind')||fv('useE')||'-'}`,`  단지규모 : ${fv('scale')||'-'} / 대지면적 ${fv('siteArea')||'-'}㎡ / 층수 ${fv('floors')||'-'}`,`  구조 : ${fv('structReg')||fv('struct')||'-'} / 사용승인일 ${dfix(fv('approve'))||'-'}`,`  용도지역 : ${fv('zone')||'-'}`);
+  const lu=fv('landUse').replace(/지역[·ㆍ]?지구등\s*지정여부/g,'').replace(/\s*\n\s*/g,', ').replace(/^,\s*|,\s*$/g,'');
+  if(lu)L.push(`  토지이용계획 : ${lu}`);
+  L.push('','2. 감정평가 개요',`  평가목적 : ${fv('purpose')}${fv('kindEv')?' ('+fv('kindEv')+')':''}`,`  기준시점 : ${dfix(fv('baseDate'))||'-'}${fv('baseWhy')!=='선택'?' ('+fv('baseWhy')+')':''}`,`  기준가치 : ${fv('value')} / 감정평가조건 : ${fv('cond')}`,`  목록표시근거 : ${fv('listBasis')}`);
+  L.push('','3. 인근 현황',`  위치 : ${fv('loc')||'-'}`);
+  if(fv('lvlLo'))L.push(`  인근가격수준 : 인근 유사(${fv('lvlRef')||'-'} ${fv('lvlBy')} 기준) @${fv('lvlLo')} ~ @${fv('lvlHi')}원/㎡ 내외 수준`);
+  if(fv('lvlNote'))L.push('  '+fv('lvlNote').replace(/\n/g,'\n  '));
+  L.push('','4. 감정평가 방법','  대상은 구분소유권의 목적이 되는 집합건물로서 건물과 대지사용권을 일체로 한 거래사례비교법으로 평가하였으며, 시점수정은 '+(res?'가격지수 변동률':'상업용 부동산 자본수익률')+'을 적용하였습니다. (근거 조항은 「감정평가에 관한 규칙」·실무기준에서 확인)');
+  L.push('','5. 거래사례 비교');
+  R.sel.forEach(c=>L.push(`  사례 ${SYM[c.i]} : ${c.bn||c.loc} ${c.dfh} (${c.date})`,`    ${F(N(c.price))}원 ÷ ${c.ex}㎡ = ${F(c.raw)}원/㎡ × 시점 ${c.tqv.toFixed(4)} × 지역 ${c.rgv.toFixed(2)} × 개별 ${c.ixv.toFixed(2)} = ${F(c.adj)}원/㎡`));
+  if(!R.sel.length)L.push('  (선정된 사례 없음)');
+  L.push(`  ▶ 비준단가 결정 : ${F(R.up)}원/㎡`);
+  if(R.ps.length){L.push('','6. 평가전례 검토');R.ps.forEach((p,i)=>{const d=R.up?(R.up-N(p.up))/N(p.up)*100:0;L.push(`  전례 ${SYM[i]} : ${p.bn||p.loc} (${p.date}, ${p.purpose||'-'}) ${F(N(p.up))}원/㎡ → 결정단가 대비 ${d>=0?'+':''}${d.toFixed(1)}%`)})}
+  L.push('',`${R.ps.length?7:6}. 감정평가액`);
+  R.us.forEach(u=>L.push(`  ${u.lab||'대상'} : ${F(R.up)} × ${u.ix.toFixed(2)} × ${u.ex}㎡ = ${F(u.raw)} → ${F(u.val)}원`));
+  L.push('',`  ▶ 감정평가액 금 ${F(R.tot)}원 (일금 ${won(R.tot)}원정)`);
+ }else if(S.doc==='cf'){
+  L.push('확  약  서','',head,'',`대상 : ${addr||'-'} ${bn} ${S.mode==='single'?[fv('dong'),fv('ho')].join(' '):'외 '+(R.us.length-1)+'개호'}`,`평가목적 : ${fv('purpose')} / 기준시점 : ${dfix(fv('baseDate'))||'-'}`,'','본인은 위 감정평가와 관련하여 제출한 자료가 사실과 다름없음을 확약합니다.','',`${dfix(fv('writeDate'))}`,'',`소유자(의뢰인) : ${own}            (인)`);
+ }else if(S.doc==='bk'){
+  L.push('괄 호 감 정 표','',head,'','일련번호 | 소재지 | 건물명/호 | 면적(㎡) | 단가(원/㎡) | 감정평가액(원)');
+  R.us.forEach((u,i)=>L.push(`${i+1} | ${addr||'-'} | ${bn} ${u.lab} | ${u.ex} | ${F(R.up*u.ix)} | ${F(u.val)}`));
+  L.push(`합계 |  |  | ${R.us.reduce((a,u)=>a+u.ex,0).toFixed(2)} |  | ${F(R.tot)}`);
+ }else if(S.doc==='sp'){
+  L.push('감정평가 명세표','','일련번호\t소재지\t지번\t지목/용도\t용도지역/구조\t면적(㎡)\t감정평가액(원)\t비고');
+  R.us.forEach((u,i)=>L.push(`${i+1}\t${addr||'-'}\t${bn} ${u.lab}\t${fv('useE')||fv('kind')||'-'}\t${fv('structReg')||fv('struct')||'-'}\t전유 ${u.ex}${u.land?' / 대지권 '+u.land:''}\t${F(u.val)}\t`));
+  if(fv('floorAreas'))L.push('','[층별면적]',fv('floorAreas'));
+  L.push('','※ 탭으로 구분되어 있어 엑셀에 그대로 붙여넣을 수 있습니다.');
+ }else{
+  const fee=feeCalc(R);
+  L.push('감정평가서 표지 · 청구서','',`접수번호 : ${fv('no')||'-'}`,`의뢰인 : ${fv('client')||'-'}`,`의뢰일 : ${dfix(fv('reqDate'))||'-'}`,`제출처 : ${fv('submit')||'-'}`,`대상 : ${addr||'-'} ${bn}`,`감정평가액 : 금 ${F(R.tot)}원`,`작성일자 : ${dfix(fv('writeDate'))}`,'',`수수료 : ${F(fee.fee)}원 / 특별용역비 ${F(fee.sp)}원 / 기납부 착수금 ${F(fee.paid)}원`,`청구금액 : ${F(fee.bill)}원 (부가세 별도 여부 확인)`);
+ }
+ return L.join('\n');
+}
+function feeCalc(R){
+ const t=fv('feeText'),pick=w=>{const m=t.split('\n').find(l=>l.includes(w));return m?N((m.match(/[\d,]{4,}/g)||[]).pop()):0};
+ const lo=pick('하한'),bs=pick('기준'),hi=pick('상한'),rate=fv('feeRate'),mode=fv('feeMode');
+ let fee=mode==='직접입력'?N(fv('feeMan')):rate==='상한요율'?hi:rate==='기준요율'?bs:lo;
+ const sp=N(fv('feeSpecial')),paid=N(fv('feePaid'));
+ return{lo,bs,hi,fee,sp,paid,bill:fee+sp-paid,diff:mode==='기준-하한'?bs-lo:hi-lo};
+}
+
+/* render + sync */
+function sync(noSelRedraw){
+ const R=calc();
+ $('bC').textContent=`사례 ${S.cases.length} | 선정 ${R.sel.length}`;$('bP').textContent=`전례 ${S.prec.length}`;
+ $('cType').textContent=S.type==='res'?'주거용':'비주거용';
+ $('tR').className='b'+(S.type==='res'?'':' s');$('tC').className='b'+(S.type==='res'?' s':'');
+ $('sPu').textContent=fv('purpose')||'-';
+ $('sAd').textContent=(S.mode==='multi'?fv('jibun2'):fv('jibun'))||'-';
+ $('sBn').textContent=S.mode==='multi'?`${fv('bname2')||'-'} · ${R.us.length}개호`:[fv('bname'),fv('dong'),fv('ho')].filter(Boolean).join(' ')||'-';
+ $('sAr').textContent=R.us.length?R.us.reduce((a,u)=>a+u.ex,0).toFixed(2)+'㎡':'-';
+ $('sUp').textContent=R.up?F(R.up)+'원/㎡':'-';$('sVal').textContent=R.tot?F(R.tot)+'원':'-';
+ if(S.step===4){if(!noSelRedraw)drawSel(R);render(R)}
+ save();
+}
+function render(R){
+ const lo=N(fv('lvlLo')),hi=N(fv('lvlHi'));
+ const inLvl=lo&&hi&&R.up?(R.up>=lo&&R.up<=hi?'범위 내':R.up<lo?'하회':'상회'):'-';
+ $('kp').innerHTML=`<div><span>결정 비준단가</span><b>${R.up?F(R.up):'-'}<small style="font-size:12px"> 원/㎡</small></b></div><div><span>감정평가액 (${R.us.length}개호)</span><b>${R.tot?F(R.tot):'-'}<small style="font-size:12px"> 원</small></b></div><div><span>인근가격수준 대비</span><b>${inLvl}</b></div><div><span>탁상가격 대비</span><b>${N(fv('desk'))&&R.tot?((R.tot/N(fv('desk'))-1)*100).toFixed(1)+'%':'-'}</b></div>`;
+ $('out').textContent=R.us.length?doc(R):'①에서 전유면적(여러 호수는 호수 목록)을 입력하면 문안이 만들어집니다.';
+ const fe=feeCalc(R);
+ $('feeKp').innerHTML=`<div><span>하한 / 기준 / 상한</span><b style="font-size:15px">${fe.lo?F(fe.lo):'-'} / ${fe.bs?F(fe.bs):'-'} / ${fe.hi?F(fe.hi):'-'}</b></div><div><span>적용 수수료</span><b>${F(fe.fee)}원</b></div><div><span>청구금액 (착수금 차감)</span><b>${F(fe.bill)}원</b></div>`;
+}
+
+/* nav */
+function go(n){S.step=Math.min(4,Math.max(1,n));Q('section[data-s]').forEach(s=>s.hidden=+s.dataset.s!==S.step);
+ Q('#steps .pill').forEach(p=>{const g=+p.dataset.g;p.className='pill'+(g===S.step?' on':g<S.step?' dn':'')});
+ $('pv').style.visibility=S.step===1?'hidden':'visible';$('nx').hidden=S.step===4;
+ if(S.step===4)sync();window.scrollTo({top:0})}
+Q('#steps .pill').forEach(p=>p.onclick=()=>go(+p.dataset.g));
+$('pv').onclick=()=>go(S.step-1);$('nx').onclick=()=>go(S.step+1);
+Q('#docs .doc').forEach(d=>d.onclick=()=>{S.doc=d.dataset.d;Q('#docs .doc').forEach(x=>x.classList.toggle('on',x===d));sync()});
+function setMode(m){S.mode=m;$('mS').classList.toggle('on',m==='single');$('mM').classList.toggle('on',m==='multi');$('unitSingle').hidden=m!=='single';$('unitMulti').hidden=m!=='multi';
+ if(m==='multi'&&!S.units.length){S.units.push({dong:'',floor:'',ho:'',ex:'',land:'',ix:'1.00'});drawTbl('uB')}sync()}
+$('mS').onclick=()=>setMode('single');$('mM').onclick=()=>setMode('multi');
+$('tR').onclick=()=>{S.type='res';sync()};$('tC').onclick=()=>{S.type='com';sync()};
+document.addEventListener('input',e=>{if(e.target.dataset.k)sync()});
+document.addEventListener('change',e=>{if(e.target.dataset.k)sync()});
+document.addEventListener('focusout',e=>{const k=e.target.dataset.k;if(['approve','reqDate','baseDate','writeDate'].includes(k)){e.target.value=dfix(e.target.value);sync()}});
+
+/* panels */
+const sh=$('shell');
+$('fs').onclick=()=>{sh.classList.add('ns');$('roS').hidden=false};$('roS').onclick=()=>{sh.classList.remove('ns');$('roS').hidden=true};
+$('fm').onclick=()=>{sh.classList.add('nm');$('roM').hidden=false};$('roM').onclick=()=>{sh.classList.remove('nm');$('roM').hidden=true};
+
+/* memo */
+function drawMemo(){$('mL').innerHTML=S.memo.map((m,i)=>`<li>${m.img?`<img src="${esc(m.img)}" alt="메모 이미지">`:esc(m.t)}<button class="x" data-m="${i}" aria-label="삭제">×</button></li>`).join('')}
+function addMemo(){const t=$('mIn').value.trim();if(!t)return;S.memo.unshift({t});$('mIn').value='';drawMemo();save()}
+$('mAdd').onclick=addMemo;
+$('mIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();addMemo()}});
+$('mIn').addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();const r=new FileReader();r.onload=()=>{S.memo.unshift({img:r.result});drawMemo();save()};r.readAsDataURL(it.getAsFile())});
+$('mL').onclick=e=>{const i=e.target.dataset.m;if(i!=null){S.memo.splice(+i,1);drawMemo();save()}};
+
+/* save / load (this browser only) */
+const KEY='exactc:';
+function snapshot(){const f={};Q('[data-k]').forEach(e=>f[e.dataset.k]=e.value);return{f,mode:S.mode,type:S.type,units:S.units,cases:S.cases,prec:S.prec,memo:S.memo.filter(m=>!m.img),t:Date.now()}}
+function save(){const n=fv('no');if(!n)return;try{localStorage.setItem(KEY+n,JSON.stringify(snapshot()))}catch(e){}listSaved()}
+function listSaved(){let ks=[];try{ks=Object.keys(localStorage).filter(k=>k.startsWith(KEY))}catch(e){}
+ $('svb').textContent=`📂 저장된 건 (${ks.length})`;
+ $('savedList').innerHTML=ks.length?ks.map(k=>{let o={};try{o=JSON.parse(localStorage.getItem(k))}catch(e){}return`<div class="bar"><button class="b s" data-ld="${esc(k)}" style="text-align:left;flex:1">${esc(k.slice(KEY.length))} · ${esc(o.f?.jibun||o.f?.jibun2||'소재지 없음')} · ${esc(o.f?.bname||o.f?.bname2||'')}</button><button class="x" data-rm="${esc(k)}" aria-label="삭제">🗑</button></div>`}).join(''):'<div class="hint">저장된 건이 없습니다. ② 접수개요에서 접수번호를 입력하면 자동 저장됩니다.</div>'}
+$('svb').onclick=()=>{$('savedBox').hidden=!$('savedBox').hidden;listSaved()};
+$('savedList').onclick=e=>{const ld=e.target.dataset.ld,rm=e.target.dataset.rm;
+ if(rm){try{localStorage.removeItem(rm)}catch(x){}listSaved();return}
+ if(ld){let o;try{o=JSON.parse(localStorage.getItem(ld))}catch(x){return}load(o);$('savedBox').hidden=true}};
+function load(o){Q('[data-k]').forEach(e=>{if(o.f&&o.f[e.dataset.k]!=null)e.value=o.f[e.dataset.k]});
+ S.type=o.type||'res';S.units=o.units||[];S.cases=o.cases||[];S.prec=o.prec||[];S.memo=o.memo||[];
+ ['uB','cB','pB'].forEach(drawTbl);drawMemo();setMode(o.mode||'single');go(1)}
+function blank(){Q('[data-k]').forEach(e=>{e.value=e.tagName==='SELECT'?e.options[0].value:(e.defaultValue||'')});
+ $('wDate').value=new Date().toISOString().slice(0,10).replace(/-/g,'.');
+ S.units=[];S.cases=[];S.prec=[];S.type='res';['uB','cB','pB'].forEach(drawTbl);$('savedBox').hidden=true;setMode('single');go(1)}
+$('nw').onclick=blank;
+
+/* sample */
+$('ex').onclick=()=>{blank();
+ const f={jibun:'서울특별시 ○○구 ○○동 123',road:'서울특별시 ○○구 ○○로 45',bname:'○○아파트',kind:'공동주택(아파트)',dong:'101동',floor:'15',ho:'1503호',exArea:'84.97',coArea:'26.41',landArea:'58/4932',approve:'2015.06.30',zone:'제2종일반주거지역',struct:'철근콘크리트구조',owner:'홍○○',useT:'공동주택(아파트)',useE:'아파트',scale:'12개동 / 1,024세대',siteArea:'58,214.3',gfa:'182,440.6',floors:'21/ 2',structReg:'철근콘크리트조 (철근)콘크리트지붕',landUse:'지역·지구등 지정여부\n제2종일반주거지역\n가축사육제한구역',
+  no:'SAMPLE-2612-01',client:'○○은행',reqDate:'2026.11.30',purpose:'일반거래(시가참고)',submit:'의뢰인 제출용',baseDate:'2026.12.01',baseWhy:'현장조사완료일인',survey:'2026.12.01 ~ 2026.12.01',desk:'1,050,000,000',
+  loc:"지하철○호선 '○○역' 남측 약 500m",lvlRef:'84.97',lvlLo:'12,000,000',lvlHi:'13,000,000',lvlNote:'인근 동일 평형 최근 거래가는 층·향에 따라 위 범위에서 형성되고 있음.',feeText:'하한 수수료 612,000\n기준 수수료 765,000\n상한 수수료 918,000'};
+ Q('[data-k]').forEach(e=>{if(f[e.dataset.k]!=null)e.value=f[e.dataset.k]});
+ S.cases=[{loc:'○○동 123',bn:'○○아파트',dfh:'102동/12층/1201호',ex:'84.97',price:'1,080,000,000',date:'2026.10.14',sel:true,tq:'1.0090',rg:'1.00',ix:'1.02'},
+  {loc:'○○동 123',bn:'○○아파트',dfh:'105동/7층/702호',ex:'84.97',price:'1,035,000,000',date:'2026.09.03',sel:true,tq:'1.0150',rg:'1.00',ix:'1.04'},
+  {loc:'○○동 88',bn:'△△아파트',dfh:'201동/16층/1602호',ex:'84.52',price:'1,010,000,000',date:'2026.08.21',sel:false,tq:'1.0210',rg:'1.03',ix:'1.00'}];
+ S.prec=[{loc:'○○동 123',bn:'○○아파트',date:'2026.06.10',purpose:'담보',up:'12,300,000'}];
+ ['cB','pB'].forEach(drawTbl);S.memo=[{t:'샘플 자료입니다. 실제 사건 입력 전 「+ 새 평가서」로 비우세요.'}];drawMemo();sync();go(4)};
+
+/* PDF upload + auto recognition (Anthropic API, called from this browser) */
+const KK='exactc_apikey';let pdfs=[];
+function keyState(){const v=$('apiKey').value.trim(),ok=/^sk-ant-/.test(v);$('keySt').textContent=ok?'✅ 저장됨':'⚠ 필요';$('keySt').className='kst'+(ok?' ok':'')}
+try{$('apiKey').value=localStorage.getItem(KK)||''}catch(e){}
+keyState();
+$('apiKey').addEventListener('input',()=>{try{localStorage.setItem(KK,$('apiKey').value.trim())}catch(e){}keyState()});
+$('keyTog').onclick=()=>{const p=$('apiKey').type==='password';$('apiKey').type=p?'text':'password';$('keyTog').textContent=p?'숨김':'보기'};
+function drawPdf(){$('pdfList').innerHTML=pdfs.map((p,i)=>`<li class="${p.st||''}"><span>📄 ${esc(p.name)}</span><em>${(p.size/1024/1024).toFixed(1)}MB${p.st==='done'?' · 인식됨':p.st==='err'?' · 실패':''}</em><button class="x" data-pd="${i}" aria-label="삭제">×</button></li>`).join('')}
+$('pdfAdd').onclick=()=>$('pdfIn').click();
+$('pdfIn').onchange=()=>{const fs=[...$('pdfIn').files];$('pdfIn').value='';
+ fs.forEach(f=>{if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))return;if(f.size>30*1024*1024){$('pdfMsg').textContent=`${f.name}: 30MB를 넘어 제외했습니다.`;return}
+  const r=new FileReader();r.onload=()=>{pdfs.push({name:f.name,size:f.size,b64:String(r.result).split(',')[1]});drawPdf()};r.readAsDataURL(f)})};
+$('pdfList').onclick=e=>{const i=e.target.dataset.pd;if(i!=null){pdfs.splice(+i,1);drawPdf()}};
+const FIELDS={jibun:'지번주소(시도부터 전체)',road:'도로명주소',bname:'건물명(단지명)',kind:'종류 (예: 공동주택(아파트), 판매시설(비주거용))',dong:'동 (예: 101동)',floor:'층 (숫자)',ho:'호 (예: 1503호)',exArea:'전유면적 ㎡ 숫자',coArea:'공용면적 ㎡ 숫자',landArea:'대지권 (등기 표기 그대로, 예: 58/4932 또는 면적)',approve:'사용승인일 YYYY.MM.DD',zone:'용도지역',struct:'주구조',owner:'소유자(현재 등기명의인)',useT:'주용도(표제부)',useE:'주용도(전유부)',scale:'단지규모 (예: 12개동 / 1,024세대)',siteArea:'대지면적 ㎡',gfa:'연면적 ㎡',floors:'층수 "지상/ 지하" (예: 21/ 2)',floorAreas:'층별면적, 한 줄에 "층표시 면적"',structReg:'등기 표제부 건물내역의 구조 문구',landUse:'토지이용계획 지역·지구등 지정여부 내용'};
+$('pdfRun').onclick=async()=>{
+ const key=$('apiKey').value.trim();
+ if(!/^sk-ant-/.test(key)){$('pdfMsg').textContent='API 키를 먼저 입력하세요.';$('apiKey').focus();return}
+ if(!pdfs.length){$('pdfMsg').textContent='PDF를 먼저 추가하세요.';return}
+ const btn=$('pdfRun');btn.disabled=true;btn.textContent='⏳ 인식 중…';$('pdfMsg').textContent=`${pdfs.length}개 문서를 읽는 중입니다 (보통 20~60초).`;
+ const content=pdfs.map(p=>({type:'document',source:{type:'base64',media_type:'application/pdf',data:p.b64},title:p.name}));
+ content.push({type:'text',text:'첨부한 공부서류(등기사항전부증명서, 건축물대장 전유부·총괄표제부·표제부, 토지이용계획확인서 등)에서 감정평가 대상 집합건물 정보를 추출하세요. 아래 키만 가진 JSON 객체 하나만 출력하고, 서류에서 확인되지 않는 값은 빈 문자열로 두세요. 추측하지 마세요.\n'+JSON.stringify(FIELDS,null,1)});
+ try{
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:2000,messages:[{role:'user',content}]})});
+  const j=await res.json();
+  if(!res.ok)throw new Error(j?.error?.message||('HTTP '+res.status));
+  const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+  const m=txt.match(/\{[\s\S]*\}/);if(!m)throw new Error('인식 결과를 해석하지 못했습니다.');
+  const o=JSON.parse(m[0]);let n=0;
+  Object.keys(FIELDS).forEach(k=>{const v=String(o[k]??'').trim();if(!v)return;const el=document.querySelector(`[data-k="${k}"]`);if(!el)return;el.value=k==='approve'?dfix(v):v;el.classList.add('filled');setTimeout(()=>el.classList.remove('filled'),2500);n++});
+  if(S.mode==='multi'){if(o.jibun)document.querySelector('[data-k="jibun2"]').value=o.jibun;if(o.bname)document.querySelector('[data-k="bname2"]').value=o.bname}
+  pdfs.forEach(p=>p.st='done');drawPdf();sync();
+  $('pdfMsg').textContent=`✅ ${n}개 항목을 채웠습니다. 초록색 칸을 확인하세요.`;
+ }catch(err){
+  pdfs.forEach(p=>p.st='err');drawPdf();
+  const blocked=err instanceof TypeError;
+  $('pdfMsg').textContent=blocked?'⚠ 이 페이지에서는 외부 API 연결이 막혀 있습니다. 본인 사이트(GitHub Pages 등)에 올린 파일에서 사용하세요.':'⚠ 인식 실패: '+err.message;
+ }finally{btn.disabled=false;btn.textContent='🤖 자동 인식'}
+};
+
+blank();listSaved();
+}
+</script>
+</body>
+</html>
