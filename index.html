@@ -142,6 +142,13 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
 .hpic:hover{box-shadow:0 0 0 2px #3fb5ab}.hpic:focus{box-shadow:0 0 0 3px #0b6b68}
 .hdel{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;border:0;font-size:18px;display:none}
 .hpic:hover .hdel,.hpic:focus .hdel{display:block}
+.tqbox{display:grid;gap:12px;margin-top:6px}
+.tqi{background:var(--fill);border-radius:12px;padding:12px}
+.tqi textarea{margin-top:8px;min-height:150px;font-size:14px;line-height:1.6;background:var(--card)}
+.tqv{font-weight:600;color:var(--te);white-space:nowrap}
+.capsel{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:90%;font-size:13px;padding:4px 8px;border-radius:6px;border:1px solid #9ab;background:#fff;color:#123;display:none}
+.hpic:hover .capsel,.hpic:focus-within .capsel{display:block}
+.hp[data-pcap]:empty::before{content:"사진 제목 (눌러서 입력)";color:#9aa}
 .foot{text-align:center;color:var(--mu);font-size:13px;margin-top:22px}
 @media(max-width:1000px){.shell,.shell.ns,.shell.nm{grid-template-columns:minmax(0,1fr)}.rail{position:static}}
 @media(max-width:640px){.hd .warn{display:none}.brand{font-size:16px}.pill{font-size:12px}.pill i{width:30px;height:30px}.steps::before{top:14px}.card{padding:16px}.big div{font-size:23px}}
@@ -309,7 +316,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    </div>
    <div class="slh" style="margin:16px 0 8px"><b>사진 첨부 용지 <span class="hint">· 한 쪽에 2장씩 들어갑니다</span></b><button class="b s sm" id="phAdd">+ 사진 추가</button></div>
    <div class="photos" id="photoList" tabindex="0"></div>
-   <input type="file" id="imgIn" accept="image/*" hidden><input type="file" id="phIn" accept="image/*" multiple hidden>
+   <datalist id="capList"></datalist><input type="file" id="imgIn" accept="image/*" hidden><input type="file" id="phIn" accept="image/*" multiple hidden>
   </div>
   <div class="card"><h2>거래사례 입력 (카이스)</h2>
    <div class="paste"><b>카이스에서 복사 → Ctrl+V (자동 추가)</b>
@@ -330,6 +337,10 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
   <div class="card"><h2>사례 선택</h2>
    <div class="scroll"><table style="min-width:1100px"><thead><tr><th>선정</th><th>기호</th><th>소재지</th><th>건물명</th><th>동/층/호</th><th>전유면적</th><th>단가</th><th>거래시점</th><th>사정보정</th><th id="tqH">시점수정치</th><th>단지외부</th><th>단지내부</th><th>호별</th><th>기타</th><th>산정단가</th></tr></thead><tbody id="sB"></tbody></table></div>
    <div class="hint" id="selNote"></div>
+  </div>
+  <div class="card"><h2>시점수정 산정내역</h2>
+   <div class="hint">선정한 사례마다 시점수정 계산 결과(산정내역)를 그대로 붙여넣으세요. 「≒ 1.00404」 같은 마지막 값은 시점수정치로, 「( 2026-02-25~2026-04-30 )」은 산정기간으로 자동 반영되고, 붙여넣은 글은 의견서 시점수정 표의 산정내역 칸에 줄바꿈까지 그대로 들어갑니다.</div>
+   <div id="tqBox" class="tqbox"></div>
   </div>
   <div class="card"><h2>가격산출</h2>
    <div class="kp" id="kp"></div>
@@ -487,8 +498,22 @@ function drawSel(R){
  $('tqH').textContent=res?'시점수정치':'시점수정치(자본수익률)';
  $('sB').innerHTML=R.cs.length?R.cs.map(c=>`<tr><td><input type="checkbox" data-s="${c.i}" ${c.sel?'checked':''} style="width:auto"></td><td>${SYM[c.i]||c.i+1}</td><td>${esc(c.loc)}</td><td>${esc(c.bn)}</td><td>${esc(c.dfh)}</td><td class="num">${esc(c.ex)}</td><td class="num">${c.raw?F(c.raw):'-'}</td><td>${esc(c.date)}</td>${['sj','tq','f1','f2','f3','f4'].map(f=>`<td><input class="num" data-q="${c.i}" data-f="${f}" value="${esc(c[f]??(f==='f1'?c.rg:f==='f3'?c.ix:'')??'')}" placeholder="1.000" style="width:${f==='tq'?84:66}px"></td>`).join('')}<td class="num"><b>${c.adj?F(c.adj):'-'}</b></td></tr>`).join('')
   :`<tr><td colspan="15" style="color:var(--mu);padding:16px">③ 사례 등 입력에서 사례를 추가해주세요.</td></tr>`;
- $('selNote').textContent=`※ 선정된 사례: ${R.sel.length}건 · 시점수정치 칸을 눌러 바로 입력하세요. `+(res?'주거용: 기준시점 지수 ÷ 거래시점 지수 (한국부동산원 아파트 매매가격지수 등).':'비주거용: (1 + 분기 자본수익률)^경과 분기수 (상업용 부동산 임대동향조사).');
+ if(!$('tqBox').contains(document.activeElement))drawTq(R);
+ $('selNote').textContent=`※ 선정된 사례: ${R.sel.length}건 · 시점수정치 칸을 눌러 바로 입력하거나, 아래 「시점수정 산정내역」에 계산 결과를 붙여넣으세요. `+(res?'주거용: 기준시점 지수 ÷ 거래시점 지수 (한국부동산원 아파트 매매가격지수 등).':'비주거용: (1 + 분기 자본수익률)^경과 분기수 (상업용 부동산 임대동향조사).');
 }
+function drawTq(R){
+ $('tqBox').innerHTML=R.sel.length?R.sel.map(c=>`<div class="tqi"><div class="slh"><b>사례 #${c.i+1} · ${esc([c.bn||c.loc,c.dfh].filter(Boolean).join(' '))}${c.date?` (거래시점 ${esc(c.date)})`:''}</b><span class="tqv" data-tqv="${c.i}">시점수정치 ${c.tqv.toFixed(5)}${c.tqPer?` · ${esc(c.tqPer.replace('~',' ~ '))}`:''}</span></div><textarea data-tqt="${c.i}" spellcheck="false" placeholder="[ ○○시 ○○구 ] - [ 아파트 ] 매매가격지수&#10;( 2026-02-25~2026-04-30 )&#10;거래사례의 거래시점 : 2026-02-25&#10;적용할 매매가격지수 : 거래시점의 직전달인 2026년 01월지수( 99.1 )를 적용함.&#10;본건평가의 기준시점 : 2026-04-30&#10;적용할 매매가격지수 : 기준시점의 직전달인 2026년 03월지수( 99.5 )를 적용함.&#10;적용할 수익률 : 99.5 / 99.1 ≒ 1.00404">${esc(c.tqText||'')}</textarea></div>`).join('')
+  :'<div class="hint">위 사례 선택 표에서 사례를 선정하면 사례마다 붙여넣기 칸이 생깁니다.</div>';
+}
+function parseTq(t){
+ const v=[...t.matchAll(/≒\s*([0-9]+\.[0-9]+)/g)].pop()||[...t.matchAll(/시점수정치\s*[:：]?\s*([0-9]+\.[0-9]+)/g)].pop();
+ const m=t.match(/(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})\s*~\s*(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/);
+ const d=(y,mo,da)=>`${y}.${String(mo).padStart(2,'0')}.${String(da).padStart(2,'0')}`;
+ return{tq:v?v[1]:'',per:m?`${d(m[1],m[2],m[3])}~${d(m[4],m[5],m[6])}`:''};
+}
+$('tqBox').addEventListener('input',e=>{const i=e.target.dataset.tqt;if(i==null)return;const c=S.cases[+i],t=e.target.value;c.tqText=t;const r=parseTq(t);
+ if(r.tq)c.tq=r.tq;c.tqPer=r.per;sync();
+ const lab=$('tqBox').querySelector(`[data-tqv="${i}"]`);if(lab)lab.textContent=`시점수정치 ${(N(c.tq)||1).toFixed(5)}${c.tqPer?` · ${c.tqPer.replace('~',' ~ ')}`:''}`});
 $('sB').addEventListener('change',e=>{const s=e.target.dataset.s;if(s!=null){S.cases[+s].sel=e.target.checked;sync()}else if(e.target.dataset.q!=null)sync()});
 $('sB').addEventListener('input',e=>{const q=e.target.dataset.q;if(q!=null){S.cases[+q][e.target.dataset.f]=e.target.value;sync(true)}});
 
@@ -845,7 +870,10 @@ function pgOpinion(D){
  x.push(h3('나. 사정보정'),body(sel.every(c=>c.sjv===1)?'인근지역 내 유사물건의 거래가격수준 등을 고려할 때, 비교사례는 매도자와 매수자 사이의 정상적인 거래사례로 판단되어 별도 사정보정요인은 없음. (1.000)':`비교사례의 거래 사정을 고려하여 사정보정치를 적용하였음. (${sel.map(c=>`#${c.i+1}: ${c.sjv.toFixed(3)}`).join(', ')})`));
  const basis=fv('tqBasis')||(res?'한국부동산원 발표 “아파트 매매가격지수”':'한국부동산원 발표 상업용부동산 임대동향조사의 자본수익률');
  x.push(h3('다. 시점수정'),body(`일반적으로 구분건물의 경우 용도에 따라 각 용도의 특성에 맞는 시점수정치를 적용하나, 본건의 경우 구분건물로서 대상물건의 특성 및 가격추이를 잘 반영하고 있는 ${basis}를 적용하여 시점수정치로 산정하였음.`));
- if(sel.length)x.push(TBL([0.8,1.4,1.2,4],[[H('기호'),H('산정기간'),H('시점수정치'),H('산정내역')],...sel.map(c=>[{t:`#${c.i+1}`,cp:C10},{t:[ddate(c.date),'~',ddate(base)],cp:C10},{t:c.tqv.toFixed(5),cp:C10},{t:[basis,`거래사례의 거래시점 : ${ddate(c.date)}`,`본건평가의 기준시점 : ${ddate(base)}`,`적용 시점수정치 : ${c.tqv.toFixed(5)}`],cp:{s:9.5},pp:{al:'LEFT',ls:140}}])],{w:IW,h:1900}));
+ const tsym=c=>sel.length===1?(D.u0.sym||'가'):`#${c.i+1}`;
+ if(sel.length)x.push(TBL([0.8,1.4,1.2,4.2],[[H('기호'),H('산정기간'),H('시점수정치'),H('산정내역')],...sel.map(c=>{const per=c.tqPer?c.tqPer.split('~'):[c.date,base];
+  const det=c.tqText&&c.tqText.trim()?c.tqText.split('\n').map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim()):[basis,`거래사례의 거래시점 : ${ddate(c.date)}`,`본건평가의 기준시점 : ${ddate(base)}`,`적용 시점수정치 : ${c.tqv.toFixed(5)}`];
+  return[{t:tsym(c),cp:C10},{t:[ddate(per[0]),'~',ddate(per[1])],cp:C10},{t:c.tqv.toFixed(5),cp:C10},{t:det,cp:{s:9.5},pp:{al:'LEFT',ls:140}}]})],{w:IW,h:1900}));
  x.push(h3('라. 가치형성요인 비교'));
  const F95={s:9.5},grp=(name,items)=>items.map((t,i)=>i===0?[{t:name,rs:items.length,cp:F95},{t,cp:F95}]:[{t,cp:F95}]);
  x.push(TBL([1.4,3.4],[[{t:'구 분',cs:2,bf:box(BLUE),cp:F95}],[{t:'조 건',bf:box(BLUE),cp:F95},{t:'세 부 항 목',bf:box(BLUE),cp:F95}],
@@ -920,7 +948,7 @@ function pgPhotos(D){
  const n=list.length;
  if(PREV){const add=n%2?1:2;for(let k=0;k<add;k++)list.push({img:null,slot:'photo:'+n,cap:null})}
  else if(!n)list.push({img:null,cap:null},{img:null,cap:null});
- const one=p=>p?[PIC(p.img,36000,25500,p.slot,p.img||PREV?'':'(사진)'),P(p.img?(p.img.cap||' '):(PREV?'':' '),{cp:{s:11,u:1},pp:{al:'CENTER',pv:300,nx:700},cap:p.img?p.cap:null})]:[P('',{pp:{nx:0}})];
+ const one=p=>p?[PIC(p.img,36000,25500,p.slot,p.img||PREV?'':'(사진)'),P(p.img?(p.img.cap||(PREV?'':' ')):(PREV?'':' '),{cp:{s:11,u:1},pp:{al:'CENTER',pv:300,nx:700},cap:p.img?p.cap:null})]:[P('',{pp:{nx:0}})];
  const out=[];
  for(let i=0;i<list.length;i+=2){
   out.push(pageTitle(spaced('사진첨부용지'),{s:20,nx:900,brk:i>0}),TBL([1],[[{t:[...one(list[i]),...one(list[i+1])],va:'TOP',m:[300,300,600,300],h:62000}]],{nx:0}));
@@ -975,7 +1003,7 @@ const cssP=id=>{const p=RG.pp[id];return `text-align:${AL[p.al]};padding-left:${
 const cssC=id=>{const c=RG.cp[id];return `font-size:${(c.s*1.333).toFixed(1)}px;font-weight:${c.b?700:400};${c.u?'text-decoration:underline;':''}letter-spacing:${c.sp/100}em;color:${c.c};${c.f==='m'?'font-family:"Noto Serif KR","Batang",serif;':''}`};
 function hBlock(b,p){
  if(b.k==='p')return `<p class="hp${b.ed?' ed':''}" style="${cssP(b.pp)};${cssC(b.cp)}" contenteditable="plaintext-only" spellcheck="false" data-path="${p}"${b.cap!=null?` data-pcap="${b.cap}"`:''} data-o="${esc(b.o??b.t)}">${esc(b.t)}</p>`;
- if(b.k==='pic')return `<div style="${cssP(b.pp)}"><div class="hpic${b.img?'':' empty'}" tabindex="0" data-slot="${b.slot||''}" style="width:${px(b.w)};height:${px(b.h)}" title="클릭해 사진 고르기 · Ctrl+V로 붙여넣기 · 파일 끌어놓기">${b.img?`<img src="${b.img.url}" alt=""><button class="hdel" data-delslot="${b.slot}" aria-label="사진 빼기">×</button>`:`<span>클릭해 사진 고르기<br>또는 Ctrl+V로 붙여넣기</span>`}</div></div>`;
+ if(b.k==='pic')return `<div style="${cssP(b.pp)}"><div class="hpic${b.img?'':' empty'}" tabindex="0" data-slot="${b.slot||''}" style="width:${px(b.w)};height:${px(b.h)}" title="클릭해 사진 고르기 · Ctrl+V로 붙여넣기 · 파일 끌어놓기">${b.img?`<img src="${b.img.url}" alt=""><button class="hdel" data-delslot="${b.slot}" aria-label="사진 빼기">×</button>${String(b.slot).startsWith('photo:')?`<select class="capsel" data-capsel="${b.slot.split(':')[1]}" aria-label="사진 제목 고르기"><option value="">사진 제목 고르기 ▾</option>${CAPLIST.map(c=>`<option>${c}</option>`).join('')}</select>`:''}`:`<span>클릭해 사진 고르기<br>또는 Ctrl+V로 붙여넣기</span>`}</div></div>`;
  const pp=RG.pp[b.pp];let h=`<div class="ht" style="margin:${px(pp.pv)} 0 ${px(pp.nx)};width:${px(b.W)};${pp.al==='CENTER'?'margin-left:auto;margin-right:auto':`margin-left:${px(pp.l)}`}"><table><colgroup>${b.ws.map(w=>`<col style="width:${px(w)}">`).join('')}</colgroup>`;
  for(let r=0;r<b.nr;r++){h+=`<tr style="height:${px(b.H[r])}">`;b.cells.forEach((c,ci)=>{if(c.r!==r)return;const f=RG.bf[c.bf-1]||{},m=c.m||[425,425,141,141];
   h+=`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} style="border-left:${BD[f.l||'N']};border-right:${BD[f.r||'N']};border-top:${BD[f.t||'N']};border-bottom:${BD[f.b||'N']};${f.fill?`background:${f.fill};`:''}vertical-align:${c.va==='TOP'?'top':'middle'};padding:${px(m[2])} ${px(m[1])} ${px(m[3])} ${px(m[0])}">${c.blocks.map((x,j)=>hBlock(x,`${p}.${ci}.${j}`)).join('')}</td>`});h+='</tr>'}
@@ -1002,7 +1030,8 @@ $('pvBox').addEventListener('focusout',e=>{if(e.target.classList&&e.target.class
 $('pvReset').onclick=()=>{if(S.edits)delete S.edits[S.doc];save();renderPreview()};
 $('pvCopy').onclick=async()=>{const t=$('pvBox').innerText;try{await navigator.clipboard.writeText(t);$('pvCopy').textContent='복사됨';setTimeout(()=>$('pvCopy').textContent='문안 복사',1500)}catch(e){const r=document.createRange();r.selectNodeContents($('pvBox'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('hwpMsg').textContent='자동 복사가 막혀 있어 문안을 선택해 두었습니다. Ctrl+C로 복사하세요.'}};
 /* picture slots inside the preview: click / paste / drop */
-$('pvBox').addEventListener('click',e=>{const d=e.target.closest('[data-delslot]');if(d){e.stopPropagation();clearSlot(d.dataset.delslot);return}
+$('pvBox').addEventListener('change',e=>{const i=e.target.dataset.capsel;if(i==null||!e.target.value)return;if(IMG.photos[+i]){IMG.photos[+i].cap=e.target.value;drawImgs()}});
+$('pvBox').addEventListener('click',e=>{if(e.target.closest('select'))return;const d=e.target.closest('[data-delslot]');if(d){e.stopPropagation();clearSlot(d.dataset.delslot);return}
  const s=e.target.closest('.hpic');if(s&&s.dataset.slot){pickSlot=s.dataset.slot;$('imgIn').click()}});
 $('pvBox').addEventListener('paste',async e=>{const s=e.target.closest&&e.target.closest('.hpic');if(!s)return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();setSlot(s.dataset.slot,await toImg(it.getAsFile()))});
 $('pvBox').addEventListener('dragover',e=>{if(e.target.closest('.hpic'))e.preventDefault()});
@@ -1012,6 +1041,8 @@ $('pvBox').addEventListener('drop',async e=>{const s=e.target.closest('.hpic');i
 /* ===== 위치도 · 사진 ===== */
 const IMG={wide:null,near:null,photos:[]};
 const CAPS=['본건이 속한 건물의 전경','1층 공동출입구','본건 현관','주위환경'];
+const CAPLIST=['본건이 속한 건물의 전경','1층 공동출입구','본건 현관','주위환경','본건 내부','단지 내 전경','단지 출입구','진입도로','승강기 홀','복도','주차장','건물 외벽','동 표지판','우편함(호수 확인)','본건 출입문','상가 전면','간판'];
+$('capList').innerHTML=CAPLIST.map(c=>`<option value="${c}">`).join('');
 async function toImg(file){
  const url=URL.createObjectURL(file),im=new Image();
  await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('이미지를 읽지 못했습니다'));im.src=url});
@@ -1023,7 +1054,7 @@ async function toImg(file){
 function drawImgs(){
  ['wide','near'].forEach(k=>{$('ph_'+k).innerHTML=IMG[k]?`<img src="${IMG[k].url}" alt="${k==='wide'?'광역':'상세'} 위치도">`:'클릭 후 Ctrl+V'});
  if(S.step===4)setTimeout(renderPreview,0);
- $('photoList').innerHTML=IMG.photos.map((p,i)=>`<div class="pc"><img src="${p.url}" alt="사진 ${i+1}"><input data-cap="${i}" value="${esc(p.cap)}" placeholder="사진 설명"><div class="bar"><button class="b s sm" data-mv="${i}" data-d="-1" aria-label="앞으로">◀</button><button class="b s sm" data-mv="${i}" data-d="1" aria-label="뒤로">▶</button><span class="sp"></span><button class="x" data-rmp="${i}" aria-label="삭제">×</button></div></div>`).join('');
+ $('photoList').innerHTML=IMG.photos.map((p,i)=>`<div class="pc"><img src="${p.url}" alt="사진 ${i+1}"><input data-cap="${i}" list="capList" value="${esc(p.cap)}" placeholder="사진 제목 (목록에서 고르거나 입력)"><div class="bar"><button class="b s sm" data-mv="${i}" data-d="-1" aria-label="앞으로">◀</button><button class="b s sm" data-mv="${i}" data-d="1" aria-label="뒤로">▶</button><span class="sp"></span><button class="x" data-rmp="${i}" aria-label="삭제">×</button></div></div>`).join('');
 }
 let pickSlot=null;
 $('imgCard').addEventListener('click',e=>{const t=e.target;
