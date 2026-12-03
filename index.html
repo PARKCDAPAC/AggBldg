@@ -5,142 +5,158 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>집합건물 평가 작성기</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE work tool, benchmarked on EXACT 집합건물
-   IDEA a desk form that walks one appraisal file through four stages
-   PICTURE the live step form itself, with the result sheet on step 4
-   COLOUR white cards on cool grey, navy #1a2340 lead, green for go, amber for warnings
-   TYPE Noto Sans KR 800 + Noto Sans KR
-   LAYOUT laptop: left file panel / centre steps / right memo; phone: stacked, panels fold */
-:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#11141a);--card:light-dark(#fff,#1a1e26);--ink:light-dark(#1a2030,#e7eaf0);--mu:light-dark(#687387,#9aa3b2);--bd:light-dark(#dde2ea,#2f3644);--nv:light-dark(#1a2340,#6f8fe0);--nvt:light-dark(#fff,#0b1020);--top:#151c33;--sf:light-dark(#e7eaf0,#262c38);--bl:light-dark(#eef4fd,#1b2433);--bb:light-dark(#c9dcf6,#33445f);--gr:#13996a;--bu:#2563eb;--am:light-dark(#b07200,#f0b84a);--okb:light-dark(#d9f5e8,#173328);--okt:light-dark(#11734f,#7fe0b3);--yb:light-dark(#fdf0c6,#3a3117);--yt:light-dark(#8a6200,#f0cf74);--rd:#e03131}
+/* VOICE work tool for a working appraiser, same content as before, new skin
+   IDEA a clean filing desk: one horizontal progress track, the form in the middle, a summary slip pinned on the right
+   PICTURE the form itself, with the live summary slip (deep teal, big 감정평가액) always beside it
+   COLOUR light sage-grey ground, white sheets, deep teal lead, claret accent for warnings and the current step
+   TYPE IBM Plex Sans KR 700 + IBM Plex Sans KR
+   LAYOUT laptop: white header, step track, form | sticky rail (summary + memo); phone: stacked, rail after the form */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f0,#0e1413);--card:light-dark(#fff,#162020);--ink:light-dark(#14201f,#e4ecea);--mu:light-dark(#5d6b69,#93a3a0);
+--bd:light-dark(#dbe3e0,#26332f);--fill:light-dark(#f3f6f5,#1c2827);--te:light-dark(#0b6b68,#3fb5ab);--tet:light-dark(#fff,#06201e);
+--tel:light-dark(#e2f1ef,#173533);--cl:light-dark(#b3243f,#ff7d93);--cll:light-dark(#fbe9ec,#3a1a21);
+--am:light-dark(#9a6400,#f0c060);--okb:light-dark(#e2f1ef,#173533);--okt:light-dark(#0b6b68,#7fd9cf);--yb:light-dark(#fbe9ec,#3a1a21);--yt:light-dark(#b3243f,#ff9aab);--gr:#0b6b68;--rd:#b3243f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;cursor:pointer;border:0;border-radius:7px}
-input,select,textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:6px 8px;width:100%}
-textarea{resize:vertical;min-height:64px}
-input:focus,select:focus,textarea:focus{outline:2px solid var(--bu);outline-offset:-1px}
-.topbar{background:var(--top);color:#fff;display:flex;align-items:center;gap:14px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 10px)}
-.topbar b{font-size:15px;font-weight:800;white-space:nowrap}
-.mt{background:transparent;color:#c6cde0;padding:7px 14px;font-weight:700}
-.mt.on{background:var(--bu);color:#fff}
-.shell{display:grid;grid-template-columns:210px minmax(0,1fr) 260px;gap:0;min-height:calc(100svh - 52px)}
-.side{background:var(--top);color:#dfe4f2;padding:14px}
-.side h3{font-size:14px;margin:0 0 12px;display:flex;justify-content:space-between}
-.side small{color:#8f9abb;display:block;font-size:12px}
-.side .v{font-size:13px;margin:2px 0 10px;color:#fff}
-.side select{background:#222b47;color:#fff;border-color:#33406a}
-.fold{background:none;color:#8f9abb;font-size:12px;padding:0}
-.main{padding:12px 14px 40px}
-.memo{background:var(--card);border-left:1px solid var(--bd);padding:14px}
-.memo h3{font-size:14px;margin:0 0 4px;display:flex;justify-content:space-between}
-.memo small{color:var(--mu);font-size:12px}
-.shell.ns{grid-template-columns:0 minmax(0,1fr) 260px}.shell.nm{grid-template-columns:210px minmax(0,1fr) 0}.shell.ns.nm{grid-template-columns:0 minmax(0,1fr) 0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px}
+input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--fill);border:1px solid transparent;border-bottom:2px solid var(--bd);border-radius:8px 8px 4px 4px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:70px}
+input:focus,select:focus,textarea:focus{outline:none;border-bottom-color:var(--te);background:var(--card);box-shadow:0 0 0 1px var(--bd)}
+::placeholder{color:light-dark(#9aa7a4,#5f6f6c)}
+.hd{background:var(--card);border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:12px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;letter-spacing:-.02em;white-space:nowrap}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--te);display:grid;place-items:center}
+.seg{display:inline-flex;background:var(--fill);border-radius:10px;padding:3px}
+.mt{background:transparent;color:var(--mu);padding:6px 14px;font-weight:600;font-size:14px}
+.mt.on{background:var(--card);color:var(--te);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.hd .sp{flex:1}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));padding-bottom:40px;max-width:1440px;margin:0 auto}
+.stepbar{padding:18px 0 14px}
+.crumb{color:var(--mu);font-size:13px;margin:0 0 10px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;margin:0}
+.steps::before{content:"";position:absolute;left:12.5%;right:12.5%;top:17px;height:2px;background:var(--bd)}
+.pill{background:none;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mu);font-weight:600;font-size:14px;position:relative;padding:0 4px}
+.pill i{font-style:normal;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:2px solid var(--bd);font-size:14px;font-weight:700;color:var(--mu)}
+.pill.on{color:var(--ink)}.pill.on i{background:var(--te);border-color:var(--te);color:var(--tet);box-shadow:0 0 0 5px var(--tel)}
+.pill.dn{color:var(--te)}.pill.dn i{border-color:var(--te);color:var(--te);font-size:0}.pill.dn i::after{content:"✓";font-size:15px}
+.pill:hover i{border-color:var(--te)}
+.shell{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+.shell.ns.nm{grid-template-columns:minmax(0,1fr)}.shell.ns.nm .rail{display:none}
 .shell.ns .side,.shell.nm .memo{display:none}
-.reopen{position:fixed;bottom:16px;background:var(--nv);color:var(--nvt);padding:6px 10px;font-size:12px;z-index:5}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:12px}
-.card h2{font-size:15px;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--nv)}
-.card.info{background:var(--bl);border-color:var(--bb)}
+.rail{position:sticky;top:12px;display:grid;gap:14px}
+.side{background:var(--te);color:var(--tet);border-radius:14px;padding:16px 18px}
+.sh{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.fold{background:none;color:inherit;opacity:.75;font-size:13px;padding:2px 4px}
+.big{margin:12px 0 8px;padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--tet) 25%,transparent)}
+.big small{font-size:13px;opacity:.8}
+.big div{font-size:26px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.side dl{margin:0;display:grid;gap:6px}
+.side dl div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;font-size:13px}
+.side dt{opacity:.75}.side dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.memo{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.memo small{color:var(--mu);font-size:13px}
+.memo .fold{color:var(--mu)}
+.reopen{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--te);color:var(--tet);padding:8px 12px;font-size:13px;font-weight:600;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.main{min-width:0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px 20px;margin-bottom:14px}
+.card h2{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:0 0 14px}
+.card.info{background:var(--tel);border-color:color-mix(in srgb,var(--te) 30%,transparent)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.b{background:var(--nv);color:var(--nvt);padding:8px 14px;font-weight:700}
-.b.s{background:var(--sf);color:var(--ink);font-weight:500}
-.b.g{background:var(--gr);color:#fff}.b.u{background:var(--bu);color:#fff}
-.b.sm{padding:4px 10px;font-size:12px}
-.warn{color:var(--am);font-size:12px}
+.b{background:var(--te);color:var(--tet);padding:9px 16px;font-weight:600;font-size:14px}
+.b:hover{filter:brightness(1.08)}
+.b.s{background:var(--card);color:var(--ink);border:1px solid var(--bd);font-weight:500}
+.b.s:hover{border-color:var(--te);color:var(--te)}
+.b.g{background:var(--te);color:var(--tet)}.b.u{background:var(--ink);color:var(--card)}
+.b.sm{padding:6px 12px;font-size:13px}
+.b:disabled{opacity:.6;cursor:wait}
+.warn{color:var(--mu);font-size:13px}
 .sp{flex:1}
-.bd{padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;background:var(--okb);color:var(--okt);white-space:nowrap}.bd.y{background:var(--yb);color:var(--yt)}
-.crumb{color:var(--mu);font-size:12px;margin:12px 2px 6px}
-.steps{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:3px solid var(--rd)}
-.pill{background:var(--sf);color:var(--mu);padding:7px 14px;border-radius:20px;font-weight:700;font-size:13px}
-.pill.on{background:var(--nv);color:var(--nvt)}.pill.dn{color:var(--ink)}
-.seg{display:inline-flex;gap:6px}
-.fg{display:grid;grid-template-columns:120px minmax(0,1fr) 120px minmax(0,1fr);gap:8px 12px;align-items:center}
-.fg label{font-size:13px;color:var(--mu)}
-.fg .w3{grid-column:span 3}
-.hint{font-size:12px;color:var(--mu);margin:4px 0 8px}
+.bd{padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;background:var(--okb);color:var(--okt);white-space:nowrap}.bd.y{background:var(--yb);color:var(--yt)}
+.seg2{display:inline-flex;background:var(--fill);border-radius:10px;padding:3px;gap:2px}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 16px}
+.f label{display:block;font-size:13px;font-weight:500;color:var(--mu);margin-bottom:5px}
+.f.wide{grid-column:1/-1}
+.hint{font-size:13px;color:var(--mu);margin:4px 0 8px}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%}
-th,td{border:1px solid var(--bd);padding:5px 6px;font-size:13px;text-align:center}
-th{background:var(--sf);font-weight:700;white-space:nowrap}
-td input{padding:4px 6px;font-size:13px}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{border-bottom:1px solid var(--bd);padding:7px 8px;font-size:13px;text-align:center;word-break:keep-all}
+th{background:var(--fill);font-weight:600;color:var(--mu);white-space:nowrap}
+th:first-child{border-radius:8px 0 0 8px}th:last-child{border-radius:0 8px 8px 0}
+td input{padding:5px 7px;font-size:13px}
 .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.x{background:none;color:var(--mu);font-size:15px;padding:0 4px}
-.paste{border:2px dashed var(--bb);border-radius:8px;padding:10px;background:var(--bl);margin-bottom:8px}
-.paste b{font-size:13px}
-.tq{cursor:pointer;color:var(--bu);text-decoration:underline dotted}
-.ok{display:inline-block;background:var(--okb);color:var(--okt);padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;margin-bottom:8px}
-.docs{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
-.doc{background:var(--sf);color:var(--ink);padding:8px 12px;font-weight:600;font-size:13px}
-.doc.on{background:var(--nv);color:var(--nvt)}
-pre{white-space:pre-wrap;word-break:keep-all;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:14px;font:13px/1.75 "Noto Sans KR",sans-serif;margin:0;max-height:560px;overflow:auto}
-.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-bottom:12px}
-.kp div{background:var(--bl);border:1px solid var(--bb);border-radius:8px;padding:10px 12px}
-.kp span{display:block;font-size:12px;color:var(--mu)}.kp b{font-size:clamp(17px,2.2vw,22px);white-space:nowrap}
-.nav{display:flex;gap:8px;margin-top:4px}
+.x{background:none;color:var(--mu);font-size:16px;padding:0 4px}.x:hover{color:var(--cl)}
+.paste{border:1.5px dashed color-mix(in srgb,var(--te) 45%,transparent);border-radius:12px;padding:12px;background:var(--tel);margin-bottom:10px}
+.paste b{font-size:14px;color:var(--te)}
+.ok{display:inline-block;background:var(--okb);color:var(--okt);padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;margin-bottom:8px}
+.docs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px;border-bottom:1px solid var(--bd)}
+.doc{background:none;color:var(--mu);padding:9px 12px;font-weight:600;font-size:14px;border-radius:0;border-bottom:3px solid transparent;margin-bottom:-1px}
+.doc.on{color:var(--te);border-bottom-color:var(--te)}
+pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radius:12px;padding:16px 18px;font:14px/1.8 "IBM Plex Sans KR",sans-serif;margin:0;max-height:560px;overflow:auto}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px;margin-bottom:14px}
+.kp div{border-left:3px solid var(--te);background:var(--fill);border-radius:4px 10px 10px 4px;padding:10px 14px}
+.kp span{display:block;font-size:13px;color:var(--mu)}.kp b{font-size:clamp(18px,2.2vw,23px);white-space:nowrap;letter-spacing:-.01em}
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .ml{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
-.ml li{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:13px;position:relative;white-space:pre-wrap;overflow-wrap:anywhere}
+.ml li{background:var(--fill);border-radius:10px;padding:9px 30px 9px 11px;font-size:14px;position:relative;white-space:pre-wrap;overflow-wrap:anywhere}
 .ml li img{display:block;border-radius:6px;margin-top:4px}
-.ml .x{position:absolute;top:4px;right:4px}
+.ml .x{position:absolute;top:5px;right:5px}
 .saved{display:grid;gap:6px}
-.keyrow{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
-.keyrow input{flex:1}
-.kst{font-size:12px;color:var(--am);white-space:nowrap}.kst.ok{color:var(--okt)}
+.keyrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:8px 10px}
+.keyrow input{flex:1 1 220px}
+.kst{font-size:13px;color:var(--cl);white-space:nowrap;font-weight:600}.kst.ok{color:var(--te)}
 .pl{list-style:none;padding:0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
-.pl li{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:3px 6px 3px 10px;font-size:12px;max-width:100%}
+.pl li{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:3px 6px 3px 12px;font-size:13px;max-width:100%}
 .pl li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pl li em{font-style:normal;color:var(--mu)}
-.pl li.done{border-color:var(--gr)}.pl li.err{border-color:var(--rd)}
-.filled{background:var(--okb)!important;transition:background 1.5s}
-.foot{text-align:center;color:var(--mu);font-size:12px;margin-top:18px}
-@media(max-width:1000px){.shell,.shell.ns,.shell.nm,.shell.ns.nm{grid-template-columns:minmax(0,1fr)}.side,.memo{border:0}.shell.ns .side,.shell.nm .memo{display:none}.memo{order:3}}
-@media(max-width:640px){.fg{grid-template-columns:minmax(0,1fr)}.fg .w3{grid-column:auto}.fg label{margin-top:4px}.topbar b{font-size:14px}}
+.pl li.done{border-color:var(--te)}.pl li.err{border-color:var(--cl)}
+.filled{background:var(--tel)!important;border-bottom-color:var(--te)!important;transition:background 1.5s}
+.foot{text-align:center;color:var(--mu);font-size:13px;margin-top:22px}
+@media(max-width:1000px){.shell,.shell.ns,.shell.nm{grid-template-columns:minmax(0,1fr)}.rail{position:static}}
+@media(max-width:640px){.hd .warn{display:none}.brand{font-size:16px}.pill{font-size:12px}.pill i{width:30px;height:30px}.steps::before{top:14px}.card{padding:16px}.big div{font-size:23px}}
 </style>
 </head>
 <body>
 
-<div class="topbar"><b>🏢 집합건물 평가 작성기</b><span class="seg"><button class="mt on" id="mS">단일 호수</button><button class="mt" id="mM">여러 호수</button></span></div>
+<header class="hd">
+ <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="2" width="12" height="14" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M6 6h2M10 6h2M6 9h2M10 9h2M7.5 16v-3h3v3" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span>집합건물 평가 작성기</div>
+ <span class="seg"><button class="mt on" id="mS">단일 호수</button><button class="mt" id="mM">여러 호수</button></span>
+ <span class="sp"></span>
+ <span class="bd" id="bC">사례 0 | 선정 0</span><span class="bd y" id="bP">전례 0</span>
+ <span class="warn">접수번호 입력 시 자동저장</span>
+ <button class="b s" id="svb">저장된 건 (0)</button><button class="b" id="nw">+ 새 평가서</button>
+</header>
 
-<div class="shell" id="shell">
-<aside class="side">
- <h3>📋 대상물건 <button class="fold" id="fs">◀ 접기</button></h3>
- <small>평가목적</small><div class="v" id="sPu">일반거래(시가참고)</div>
- <small>소재지</small><div class="v" id="sAd">-</div>
- <small>건물 · 호</small><div class="v" id="sBn">-</div>
- <small>평가면적</small><div class="v" id="sAr">-</div>
- <small>비준단가</small><div class="v" id="sUp">-</div>
- <small>평가액</small><div class="v" id="sVal">-</div>
-</aside>
-
-<main class="main">
- <div class="card bar" style="padding:10px 12px">
-  <button class="b" id="nw">+ 새 평가서</button><button class="b s" id="svb">📂 저장된 건 (0)</button>
-  <span class="warn">⚠ 접수번호 입력 시 자동저장</span><span class="sp"></span>
-  <span class="bd" id="bC">사례 0 | 선정 0</span><span class="bd y" id="bP">전례 0</span>
- </div>
- <div class="card" id="savedBox" hidden><h2>저장된 건</h2><div class="saved" id="savedList"></div></div>
-
+<div class="wrap">
+<div class="stepbar">
  <div class="crumb">거래사례비교법 · <span id="cType">주거용</span></div>
  <div class="steps" id="steps">
-  <button class="pill on" data-g="1">① 대상물건개요</button><button class="pill" data-g="2">② 접수개요</button><button class="pill" data-g="3">③ 사례 등 입력</button><button class="pill" data-g="4">④ 가격산출</button>
+  <button class="pill on" data-g="1"><i>1</i><span>대상물건개요</span></button><button class="pill" data-g="2"><i>2</i><span>접수개요</span></button><button class="pill" data-g="3"><i>3</i><span>사례 등 입력</span></button><button class="pill" data-g="4"><i>4</i><span>가격산출</span></button>
  </div>
+</div>
+
+<div class="shell" id="shell">
+<main class="main">
+ <div class="card" id="savedBox" hidden><h2>저장된 건</h2><div class="saved" id="savedList"></div></div>
 
  <!-- STEP 1 -->
  <section data-s="1">
   <div class="card bar"><b style="margin-right:6px">물건 유형</b>
    <button class="b" id="tR">주거용</button><button class="b s" id="tC">비주거용</button>
    <span class="hint" style="margin:0">비주거용 선택 시 시점수정이 자본수익률(상업용 임대동향) 방식으로 전환됩니다</span></div>
-  <div class="card info"><h2>📄 공부서류 PDF 업로드</h2>
+  <div class="card info"><h2>공부서류 PDF 업로드</h2>
    <div class="keyrow">
-    <b style="white-space:nowrap">🔑 API 키</b>
+    <b style="white-space:nowrap">API 키</b>
     <input type="password" id="apiKey" placeholder="sk-ant-... (console.anthropic.com에서 발급)" autocomplete="off" spellcheck="false">
     <button class="b s sm" id="keyTog">보기</button>
     <span class="kst" id="keySt">⚠ 필요</span>
    </div>
    <div class="hint" style="margin:10px 0">등기, 전유부, 총괄표제부, 표제부, 토이계 등 PDF를 업로드하면 자동으로 데이터를 인식합니다.</div>
    <input type="file" id="pdfIn" accept="application/pdf,.pdf" multiple hidden>
-   <div class="bar"><button class="b u" id="pdfAdd">+ PDF 추가</button><button class="b g" id="pdfRun">🤖 자동 인식</button><span class="hint" id="pdfMsg" style="margin:0"></span></div>
+   <div class="bar"><button class="b u" id="pdfAdd">+ PDF 추가</button><button class="b g" id="pdfRun">자동 인식</button><span class="hint" id="pdfMsg" style="margin:0"></span></div>
    <ul class="pl" id="pdfList"></ul>
    <div class="hint" style="margin:8px 0 0">API 키는 이 브라우저에만 저장되고, PDF는 인식할 때 Anthropic API로만 전송됩니다.</div>
   </div>
@@ -227,13 +243,13 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--bg);border:1px sol
    <textarea data-k="lvlNote" placeholder="가격수준 아래에 들어갈 문구 (여러 줄 가능)"></textarea>
   </div>
   <div class="card"><h2>거래사례 입력 (카이스)</h2>
-   <div class="paste"><b>📋 카이스에서 복사 → Ctrl+V (자동 추가)</b>
+   <div class="paste"><b>카이스에서 복사 → Ctrl+V (자동 추가)</b>
     <textarea id="cPaste" placeholder="카이스에서 복사 후 여기에 Ctrl+V&#10;머리행(소재지·건물명·전유면적·거래금액·거래일 등)이 있으면 열을 자동으로 맞춥니다." style="margin-top:6px"></textarea></div>
    <div class="scroll"><table style="min-width:860px"><thead><tr><th>기호</th><th>소재지</th><th>건물명</th><th>동/층/호</th><th>전유면적(㎡)</th><th>거래금액(원)</th><th>거래시점</th><th></th></tr></thead><tbody id="cB"></tbody></table></div>
    <button class="b s sm" id="cAdd" style="margin-top:8px">+ 사례 직접 추가</button>
   </div>
   <div class="card"><h2>평가전례 입력 (카파허브)</h2>
-   <div class="paste"><b>📋 카파허브에서 복사 → Ctrl+V (자동 추가)</b>
+   <div class="paste"><b>카파허브에서 복사 → Ctrl+V (자동 추가)</b>
     <textarea id="pPaste" placeholder="카파허브에서 복사 후 여기에 Ctrl+V" style="margin-top:6px"></textarea></div>
    <div class="scroll"><table style="min-width:760px"><thead><tr><th>기호</th><th>소재지</th><th>건물명</th><th>기준시점</th><th>평가목적</th><th>단가(원/㎡)</th><th></th></tr></thead><tbody id="pB"></tbody></table></div>
    <button class="b s sm" id="pAdd" style="margin-top:8px">+ 전례 직접 추가</button>
@@ -253,14 +269,14 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--bg);border:1px sol
     <label>결정 단가(원/㎡)</label><input data-k="upMan" id="upMan" placeholder="직접 결정 시 입력">
     <label>절사 단위</label><select data-k="round"><option value="1000000">백만원 미만</option><option value="10000000">천만원 미만</option><option value="100000000">억원 미만</option><option value="10000">만원 미만</option></select>
    </div>
-   <span class="ok">✅ 템플릿 준비됨</span>
+   <span class="ok">템플릿 준비됨</span>
    <div class="docs" id="docs">
     <button class="doc on" data-d="op">3. 의견서</button><button class="doc" data-d="cf">0. 확약서</button><button class="doc" data-d="bk">2. 괄호감정표</button><button class="doc" data-d="sp">4. 명세표</button><button class="doc" data-d="cv">1. 표지·청구서</button>
    </div>
    <pre id="out"></pre>
-   <div class="bar" style="margin-top:8px"><button class="b g" id="cp">📋 복사</button><span class="hint" style="margin:0">한글·엑셀 서식 파일 생성은 이 페이지에서 할 수 없어, 문안을 복사해 기존 서식에 붙여넣는 방식입니다.</span></div>
+   <div class="bar" style="margin-top:8px"><button class="b g" id="cp">복사</button><span class="hint" style="margin:0">한글·엑셀 서식 파일 생성은 이 페이지에서 할 수 없어, 문안을 복사해 기존 서식에 붙여넣는 방식입니다.</span></div>
   </div>
-  <div class="card"><h2>📨 표지 · 청구서 · 회보서</h2>
+  <div class="card"><h2>표지 · 청구서 · 회보서</h2>
    <div class="hint">① 수수료 계산 사이트에서 예상평가액 입력 → 계산 → 「계산서1 복사」 → ② 아래에 붙여넣기</div>
    <textarea data-k="feeText" placeholder="여기에 계산서1 전체를 붙여넣으세요 (하한 수수료 / 기준 수수료 줄 포함)"></textarea>
    <div class="fg" style="margin-top:10px">
@@ -278,16 +294,30 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--bg);border:1px sol
  <div class="foot">© 2026 · 개인 업무용 작성 보조 도구 · 결과는 감정평가사의 검토로 확정</div>
 </main>
 
+<div class="rail">
+<aside class="side">
+ <div class="sh"><span>평가 요약</span><button class="fold" id="fs">접기</button></div>
+ <div class="big"><small>감정평가액</small><div id="sVal">-</div></div>
+ <dl>
+  <div><dt>평가목적</dt><dd id="sPu">일반거래(시가참고)</dd></div>
+  <div><dt>소재지</dt><dd id="sAd">-</dd></div>
+  <div><dt>건물 · 호</dt><dd id="sBn">-</dd></div>
+  <div><dt>평가면적</dt><dd id="sAr">-</dd></div>
+  <div><dt>비준단가</dt><dd id="sUp">-</dd></div>
+ </dl>
+</aside>
 <aside class="memo">
- <h3>📝 메모장 <button class="fold" id="fm" style="color:var(--mu)">접기 ▶</button></h3>
- <small>이미지: Ctrl+V로 붙여넣기</small>
+ <div class="sh"><span>메모장</span><button class="fold" id="fm">접기</button></div>
+ <small>이미지는 Ctrl+V로 붙여넣기</small>
  <textarea id="mIn" placeholder="텍스트 입력 후 Enter / 이미지 Ctrl+V" style="margin-top:8px"></textarea>
- <button class="b u" id="mAdd" style="width:100%;margin-top:6px">+ 메모 추가</button>
+ <button class="b u" id="mAdd" style="width:100%;margin-top:8px">+ 메모 추가</button>
  <ul class="ml" id="mL"></ul>
 </aside>
 </div>
-<button class="reopen" id="roS" style="left:12px" hidden>▶ 대상물건</button>
-<button class="reopen" id="roM" style="right:12px" hidden>◀ 메모장</button>
+</div>
+</div>
+<button class="reopen" id="roS" style="left:16px" hidden>요약 열기</button>
+<button class="reopen" id="roM" style="right:16px" hidden>메모 열기</button>
 
 <script>
 {
@@ -296,6 +326,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const N=s=>{const v=parseFloat(String(s??'').replace(/[^0-9.\-]/g,''));return isFinite(v)?v:0};
 const F=n=>Math.round(n).toLocaleString('ko-KR');
 const SYM='가나다라마바사아자차카타파하';
+/* wrap label + control pairs as stacked fields */
+Q('.fg').forEach(g=>{const k=[...g.children];for(let i=0;i<k.length-1;i++){const l=k[i],c=k[i+1];if(l.tagName!=='LABEL'||c.tagName==='LABEL')continue;const w=document.createElement('div');w.className='f'+(c.classList.contains('w3')||c.tagName==='TEXTAREA'?' wide':'');g.insertBefore(w,l);w.append(l,c);i++}});
+
 const S={mode:'single',type:'res',step:1,doc:'op',memo:[],units:[],cases:[],prec:[]};
 
 function won(n){n=Math.round(n);if(!n)return'영';const u=['','만','억','조'];let r='',i=0;while(n>0){const p=n%10000;if(p)r=p.toLocaleString('ko-KR')+u[i]+(r?' '+r:'');n=Math.floor(n/10000);i++}return r}
@@ -476,8 +509,8 @@ const KEY='exactc:';
 function snapshot(){const f={};Q('[data-k]').forEach(e=>f[e.dataset.k]=e.value);return{f,mode:S.mode,type:S.type,units:S.units,cases:S.cases,prec:S.prec,memo:S.memo.filter(m=>!m.img),t:Date.now()}}
 function save(){const n=fv('no');if(!n)return;try{localStorage.setItem(KEY+n,JSON.stringify(snapshot()))}catch(e){}listSaved()}
 function listSaved(){let ks=[];try{ks=Object.keys(localStorage).filter(k=>k.startsWith(KEY))}catch(e){}
- $('svb').textContent=`📂 저장된 건 (${ks.length})`;
- $('savedList').innerHTML=ks.length?ks.map(k=>{let o={};try{o=JSON.parse(localStorage.getItem(k))}catch(e){}return`<div class="bar"><button class="b s" data-ld="${esc(k)}" style="text-align:left;flex:1">${esc(k.slice(KEY.length))} · ${esc(o.f?.jibun||o.f?.jibun2||'소재지 없음')} · ${esc(o.f?.bname||o.f?.bname2||'')}</button><button class="x" data-rm="${esc(k)}" aria-label="삭제">🗑</button></div>`}).join(''):'<div class="hint">저장된 건이 없습니다. ② 접수개요에서 접수번호를 입력하면 자동 저장됩니다.</div>'}
+ $('svb').textContent=`저장된 건 (${ks.length})`;
+ $('savedList').innerHTML=ks.length?ks.map(k=>{let o={};try{o=JSON.parse(localStorage.getItem(k))}catch(e){}return`<div class="bar"><button class="b s" data-ld="${esc(k)}" style="text-align:left;flex:1">${esc(k.slice(KEY.length))} · ${esc(o.f?.jibun||o.f?.jibun2||'소재지 없음')} · ${esc(o.f?.bname||o.f?.bname2||'')}</button><button class="x" data-rm="${esc(k)}" aria-label="삭제">삭제</button></div>`}).join(''):'<div class="hint">저장된 건이 없습니다. ② 접수개요에서 접수번호를 입력하면 자동 저장됩니다.</div>'}
 $('svb').onclick=()=>{$('savedBox').hidden=!$('savedBox').hidden;listSaved()};
 $('savedList').onclick=e=>{const ld=e.target.dataset.ld,rm=e.target.dataset.rm;
  if(rm){try{localStorage.removeItem(rm)}catch(x){}listSaved();return}
@@ -504,12 +537,12 @@ $('ex').onclick=()=>{blank();
 
 /* PDF upload + auto recognition (Anthropic API, called from this browser) */
 const KK='exactc_apikey';let pdfs=[];
-function keyState(){const v=$('apiKey').value.trim(),ok=/^sk-ant-/.test(v);$('keySt').textContent=ok?'✅ 저장됨':'⚠ 필요';$('keySt').className='kst'+(ok?' ok':'')}
+function keyState(){const v=$('apiKey').value.trim(),ok=/^sk-ant-/.test(v);$('keySt').textContent=ok?'저장됨':'⚠ 필요';$('keySt').className='kst'+(ok?' ok':'')}
 try{$('apiKey').value=localStorage.getItem(KK)||''}catch(e){}
 keyState();
 $('apiKey').addEventListener('input',()=>{try{localStorage.setItem(KK,$('apiKey').value.trim())}catch(e){}keyState()});
 $('keyTog').onclick=()=>{const p=$('apiKey').type==='password';$('apiKey').type=p?'text':'password';$('keyTog').textContent=p?'숨김':'보기'};
-function drawPdf(){$('pdfList').innerHTML=pdfs.map((p,i)=>`<li class="${p.st||''}"><span>📄 ${esc(p.name)}</span><em>${(p.size/1024/1024).toFixed(1)}MB${p.st==='done'?' · 인식됨':p.st==='err'?' · 실패':''}</em><button class="x" data-pd="${i}" aria-label="삭제">×</button></li>`).join('')}
+function drawPdf(){$('pdfList').innerHTML=pdfs.map((p,i)=>`<li class="${p.st||''}"><span>${esc(p.name)}</span><em>${(p.size/1024/1024).toFixed(1)}MB${p.st==='done'?' · 인식됨':p.st==='err'?' · 실패':''}</em><button class="x" data-pd="${i}" aria-label="삭제">×</button></li>`).join('')}
 $('pdfAdd').onclick=()=>$('pdfIn').click();
 $('pdfIn').onchange=()=>{const fs=[...$('pdfIn').files];$('pdfIn').value='';
  fs.forEach(f=>{if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))return;if(f.size>30*1024*1024){$('pdfMsg').textContent=`${f.name}: 30MB를 넘어 제외했습니다.`;return}
@@ -520,7 +553,7 @@ $('pdfRun').onclick=async()=>{
  const key=$('apiKey').value.trim();
  if(!/^sk-ant-/.test(key)){$('pdfMsg').textContent='API 키를 먼저 입력하세요.';$('apiKey').focus();return}
  if(!pdfs.length){$('pdfMsg').textContent='PDF를 먼저 추가하세요.';return}
- const btn=$('pdfRun');btn.disabled=true;btn.textContent='⏳ 인식 중…';$('pdfMsg').textContent=`${pdfs.length}개 문서를 읽는 중입니다 (보통 20~60초).`;
+ const btn=$('pdfRun');btn.disabled=true;btn.textContent='인식 중…';$('pdfMsg').textContent=`${pdfs.length}개 문서를 읽는 중입니다 (보통 20~60초).`;
  const content=pdfs.map(p=>({type:'document',source:{type:'base64',media_type:'application/pdf',data:p.b64},title:p.name}));
  content.push({type:'text',text:'첨부한 공부서류(등기사항전부증명서, 건축물대장 전유부·총괄표제부·표제부, 토지이용계획확인서 등)에서 감정평가 대상 집합건물 정보를 추출하세요. 아래 키만 가진 JSON 객체 하나만 출력하고, 서류에서 확인되지 않는 값은 빈 문자열로 두세요. 추측하지 마세요.\n'+JSON.stringify(FIELDS,null,1)});
  try{
@@ -533,12 +566,12 @@ $('pdfRun').onclick=async()=>{
   Object.keys(FIELDS).forEach(k=>{const v=String(o[k]??'').trim();if(!v)return;const el=document.querySelector(`[data-k="${k}"]`);if(!el)return;el.value=k==='approve'?dfix(v):v;el.classList.add('filled');setTimeout(()=>el.classList.remove('filled'),2500);n++});
   if(S.mode==='multi'){if(o.jibun)document.querySelector('[data-k="jibun2"]').value=o.jibun;if(o.bname)document.querySelector('[data-k="bname2"]').value=o.bname}
   pdfs.forEach(p=>p.st='done');drawPdf();sync();
-  $('pdfMsg').textContent=`✅ ${n}개 항목을 채웠습니다. 초록색 칸을 확인하세요.`;
+  $('pdfMsg').textContent=`${n}개 항목을 채웠습니다. 초록색 칸을 확인하세요.`;
  }catch(err){
   pdfs.forEach(p=>p.st='err');drawPdf();
   const blocked=err instanceof TypeError;
   $('pdfMsg').textContent=blocked?'⚠ 이 페이지에서는 외부 API 연결이 막혀 있습니다. 본인 사이트(GitHub Pages 등)에 올린 파일에서 사용하세요.':'⚠ 인식 실패: '+err.message;
- }finally{btn.disabled=false;btn.textContent='🤖 자동 인식'}
+ }finally{btn.disabled=false;btn.textContent='자동 인식'}
 };
 
 blank();listSaved();
