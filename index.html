@@ -130,7 +130,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
 .pc .bar{gap:4px}.pc input{font-size:13px;padding:5px 7px}
 .pvbox{background:light-dark(#c9d1cf,#0a0f0e);border-radius:12px;padding:12px;overflow:auto;max-height:82vh}
 .pvz{width:794px;margin:0 auto}
-.paper{width:794px;min-height:1123px;background:#fff;color:#000;padding:94px 76px;margin:0 0 14px;box-shadow:0 1px 4px rgba(0,0,0,.25);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:13px;color-scheme:light}
+.paper{width:794px;min-height:1123px;background:#fff;color:#000;padding:113px 76px 94px;margin:0 0 14px;box-shadow:0 1px 4px rgba(0,0,0,.25);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:13px;color-scheme:light}
 .paper table{border-collapse:collapse;table-layout:fixed;width:100%}
 .paper td{word-break:keep-all;overflow-wrap:anywhere}
 .hp{outline:none;border-radius:2px;min-height:1.2em;white-space:pre-wrap;cursor:text}
@@ -149,6 +149,14 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
 .capsel{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);max-width:90%;font-size:13px;padding:4px 8px;border-radius:6px;border:1px solid #9ab;background:#fff;color:#123;display:none}
 .hpic:hover .capsel,.hpic:focus-within .capsel{display:block}
 .hp[data-pcap]:empty::before{content:"사진 제목 (눌러서 입력)";color:#9aa}
+.fgrid{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 12px;align-items:start;margin-top:8px}
+.fgrid label{font-size:13px;color:var(--mu);padding-top:8px;white-space:nowrap}.fgrid label b{color:var(--te)}
+.fgrid textarea{min-height:56px;font-size:14px;line-height:1.6;background:var(--card)}
+.pc{cursor:grab}.pc.dragging{opacity:.4}.pc.dropto{box-shadow:0 0 0 3px var(--te)}
+.hpic.dropto{box-shadow:0 0 0 4px #0b6b68!important}
+.hpic img[draggable=true]{cursor:grab}
+@media(max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr)}.fgrid label{padding-top:0}}
+.pdl{cursor:pointer;text-decoration:underline dotted}
 .foot{text-align:center;color:var(--mu);font-size:13px;margin-top:22px}
 @media(max-width:1000px){.shell,.shell.ns,.shell.nm{grid-template-columns:minmax(0,1fr)}.rail{position:static}}
 @media(max-width:640px){.hd .warn{display:none}.brand{font-size:16px}.pill{font-size:12px}.pill i{width:30px;height:30px}.steps::before{top:14px}.card{padding:16px}.big div{font-size:23px}}
@@ -194,6 +202,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <input type="file" id="pdfIn" accept="application/pdf,.pdf" multiple hidden>
    <div class="bar"><button class="b u" id="pdfAdd">+ PDF 추가</button><button class="b g" id="pdfRun">자동 인식</button><span class="hint" id="pdfMsg" style="margin:0"></span></div>
    <ul class="pl" id="pdfList"></ul>
+   <div class="bar" style="margin-top:10px"><button class="b s sm" id="pdfDl">공부서류 PDF 내려받기 (한 파일로)</button><span class="hint" id="pdfKeep" style="margin:0">올린 PDF는 접수번호와 함께 이 브라우저에 보관되어, 저장된 건을 다시 열어도 내려받을 수 있습니다. 파일 이름을 누르면 그 파일만 받습니다.</span></div>
    <div class="hint" style="margin:8px 0 0">API 키는 이 브라우저에만 저장되고, PDF는 인식할 때 Anthropic API로만 전송됩니다.</div>
   </div>
   <div class="card"><h2>대상물건 정보</h2>
@@ -274,6 +283,10 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
     <label>담당 감정평가사</label><input data-k="appraiser" data-firm>
     <label>심사 감정평가사</label><input data-k="reviewer" data-firm>
     <label>주소</label><input data-k="firmAddr" data-firm class="w3" placeholder="서울특별시 ○○구 ○○대로 000, 0층">
+    <label>사업자등록번호</label><input data-k="bizNo" data-firm placeholder="000-00-00000">
+    <label>입금 은행</label><input data-k="bank" data-firm placeholder="○○은행">
+    <label>계좌번호</label><input data-k="acct" data-firm placeholder="000-000000-00-000">
+    <label>예금주</label><input data-k="holder" data-firm placeholder="○○감정평가법인(주)">
    </div></div>
  </section>
 
@@ -291,12 +304,12 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <textarea data-k="lvlNote" placeholder="가격수준 아래에 들어갈 문구 (여러 줄 가능)"></textarea>
   </div>
   <div class="card"><h2>대상물건 매매내역 (최근 3년)</h2><div class="fg">
-   <label>매매일자</label><input data-k="selfDate" placeholder="없으면 비워두세요 (해당없음)">
-   <label>매매가격(원)</label><input data-k="selfPrice" placeholder="해당없음">
+   <label>매매일자</label><input data-k="selfDate" inputmode="numeric" placeholder="숫자만 입력 (예: 20250312) · 없으면 비워두세요">
+   <label>매매가격(원)</label><input data-k="selfPrice" inputmode="numeric" placeholder="숫자만 입력 (예: 75000000) · 없으면 해당없음">
    <label>비고</label><input data-k="selfNote" placeholder="-">
   </div></div>
   <div class="card"><h2>요항표 · 그 밖의 사항</h2>
-   <div class="hint">비워두면 입력한 정보로 기본 문구를 만들어 넣습니다.</div>
+   <div class="bar" style="margin-bottom:8px"><span class="hint" style="margin:0;flex:1">입력한 정보로 기본 문구가 미리 채워집니다. 필요한 부분만 고치세요. 칸을 비우고 「기본 문구 채우기」를 누르면 다시 채워집니다.</span><button class="b s sm" id="fillDef">기본 문구 채우기</button></div>
    <div class="fg">
     <label>위치 및 주위환경</label><textarea data-k="env" placeholder="본건은 ○○시 ○○구 ○○동 소재 “○○초등학교” 북동측 인근에 위치하며, 주위는 아파트단지, 근린생활시설 등이 소재하는 주거지대로서 주위환경은 보통임."></textarea>
     <label>교통 상황</label><textarea data-k="traffic" placeholder="본건까지 차량 접근이 가능하며, 인근에 버스정류장 및 지하철역이 소재하는 등 대중교통 여건은 보통임."></textarea>
@@ -310,7 +323,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
     <label>그 밖의 사항 (추가 문장)</label><textarea data-k="others" placeholder="의견서 「5. 그 밖의 사항」에 덧붙일 문장 (한 줄에 하나)"></textarea>
    </div></div>
   <div class="card" id="imgCard"><h2>위치도 · 사진</h2>
-   <div class="hint">파일을 고르거나, 칸을 한 번 클릭한 뒤 Ctrl+V로 캡처 화면을 붙여넣으세요. 이미지는 저장된 건에 남지 않으니 한글 파일을 내려받은 뒤 창을 닫으세요.</div>
+   <div class="hint">파일을 끌어다 놓거나, 고르거나, 칸을 한 번 클릭한 뒤 Ctrl+V로 캡처 화면을 붙여넣으세요. 사진은 끌어서 순서를 바꿀 수 있습니다. 이미지는 저장된 건에 남지 않으니 한글 파일을 내려받은 뒤 창을 닫으세요.</div>
    <div class="imgs">
     <div class="slot" data-slot="wide" tabindex="0"><div class="slh"><b>광역 위치도</b><span><button class="b s sm" data-pick="wide">파일 선택</button> <button class="x" data-clr="wide" aria-label="지우기">×</button></span></div><div class="ph" id="ph_wide">클릭 후 Ctrl+V</div></div>
     <div class="slot" data-slot="near" tabindex="0"><div class="slh"><b>상세 위치도</b><span><button class="b s sm" data-pick="near">파일 선택</button> <button class="x" data-clr="near" aria-label="지우기">×</button></span></div><div class="ph" id="ph_near">클릭 후 Ctrl+V</div></div>
@@ -321,7 +334,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
   </div>
   <div class="card"><h2>거래사례 입력 (카이스)</h2>
    <div class="paste"><b>카이스에서 복사 → Ctrl+V (자동 추가)</b>
-    <textarea id="cPaste" placeholder="카이스에서 복사 후 여기에 Ctrl+V&#10;머리행(소재지·건물명·전유면적·거래금액·거래일 등)이 있으면 열을 자동으로 맞춥니다." style="margin-top:6px"></textarea></div>
+    <textarea id="cPaste" placeholder="카이스에서 머리행(상세물건번호·시군구·소재지·지번·…·사용승인일자)까지 복사 후 Ctrl+V&#10;여러 호수를 이어서 붙여넣어도 각각 사례로 추가됩니다." style="margin-top:6px"></textarea><div class="hint" id="cMsg" style="margin:4px 0 0"></div></div>
    <div class="scroll"><table style="min-width:860px"><thead><tr><th>기호</th><th>소재지</th><th>건물명</th><th>동/층/호</th><th>전유면적(㎡)</th><th>거래금액(원)</th><th>거래시점</th><th></th></tr></thead><tbody id="cB"></tbody></table></div>
    <button class="b s sm" id="cAdd" style="margin-top:8px">+ 사례 직접 추가</button>
   </div>
@@ -343,6 +356,11 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <div class="hint">선정한 사례마다 시점수정 계산 결과(산정내역)를 그대로 붙여넣으세요. 「≒ 1.00404」 같은 마지막 값은 시점수정치로, 「( 2026-02-25~2026-04-30 )」은 산정기간으로 자동 반영되고, 붙여넣은 글은 의견서 시점수정 표의 산정내역 칸에 줄바꿈까지 그대로 들어갑니다.</div>
    <div id="tqBox" class="tqbox"></div>
   </div>
+  <div class="card"><h2>개별요인 비교 근거</h2>
+   <div class="bar" style="margin-bottom:8px"><label class="chk">세부항목 유형 <select data-k="facType" style="width:auto"><option>주거용</option><option>상업용</option><option>공업용</option></select></label>
+    <span class="hint" style="margin:0;flex:1">선정 사례마다 단지 외부·내부·호별·기타 요인을 그렇게 정한 근거를 적으면 의견서 「라. 가치형성요인 비교」에 그대로 들어갑니다. 비워두면 요인 값에 맞춘 기본 문구가 들어갑니다.</span></div>
+   <div id="facBox" class="tqbox"></div>
+  </div>
   <div class="card"><h2>가격산출</h2>
    <div class="kp" id="kp"></div>
    <div class="fg" style="margin-bottom:10px">
@@ -355,7 +373,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
   </div>
   <div class="card"><h2>평가서 미리보기 · 수정</h2>
    <div class="docs" id="docs">
-    <button class="doc" data-d="cv">표지</button><button class="doc" data-d="cf">확약서</button><button class="doc" data-d="bk">괄호감정표</button><button class="doc on" data-d="op">의견서</button><button class="doc" data-d="sp">명세표</button><button class="doc" data-d="yh">요항표</button><button class="doc" data-d="map">위치도</button><button class="doc" data-d="ph">사진 첨부 용지</button>
+    <button class="doc" data-d="cv">표지</button><button class="doc" data-d="cf">확약서</button><button class="doc" data-d="bk">괄호감정표</button><button class="doc on" data-d="op">의견서</button><button class="doc" data-d="sp">명세표</button><button class="doc" data-d="yh">요항표</button><button class="doc" data-d="map">위치도</button><button class="doc" data-d="ph">사진 첨부 용지</button><button class="doc" data-d="rep">회보서</button><button class="doc" data-d="bill">청구서</button>
    </div>
    <div class="hint">종이 위 글자를 눌러 바로 고치면 한글 파일에 그대로 들어갑니다. 위치도·사진 칸은 눌러서 파일을 고르거나, 칸을 누른 뒤 Ctrl+V로 붙여넣거나, 파일을 끌어다 놓으세요. 입력값을 바꿔 원래 문장이 달라지면 그 문장의 수정은 풀립니다.</div>
    <div class="bar" style="margin:6px 0 10px"><span class="hint" id="pvEd" style="margin:0;color:var(--cl)"></span><button class="b s sm" id="pvReset" hidden>이 문서 수정 되돌리기</button><span class="sp"></span><button class="b s sm" id="pvCopy">문안 복사</button></div>
@@ -366,7 +384,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
     <label class="chk"><input type="checkbox" data-k="incCf" id="incCf" checked> 확약서 포함</label>
     <label class="chk"><input type="checkbox" data-k="incImg" id="incImg" checked> 위치도·사진 포함</label></div>
    <div class="dl" id="dlEach">
-    <button class="b s" data-dl="cv">표지</button><button class="b s" data-dl="cf">확약서</button><button class="b s" data-dl="bk">괄호감정표</button><button class="b s" data-dl="op">의견서 (산출근거)</button><button class="b s" data-dl="sp">명세표</button><button class="b s" data-dl="yh">요항표</button><button class="b s" data-dl="map">위치도</button><button class="b s" data-dl="ph">사진 첨부 용지</button>
+    <button class="b s" data-dl="cv">표지</button><button class="b s" data-dl="cf">확약서</button><button class="b s" data-dl="bk">괄호감정표</button><button class="b s" data-dl="op">의견서 (산출근거)</button><button class="b s" data-dl="sp">명세표</button><button class="b s" data-dl="yh">요항표</button><button class="b s" data-dl="map">위치도</button><button class="b s" data-dl="ph">사진 첨부 용지</button><button class="b s" data-dl="rep">회보서</button><button class="b s" data-dl="bill">청구서</button>
    </div>
    <div class="hint" id="hwpMsg" style="margin-top:10px">한글 2014 이상에서 열리는 .hwpx 파일입니다. 전체는 표지 → 확약서 → 괄호감정표 → 의견서 → 명세표 → 요항표 → 위치도 → 사진 순서로 쪽을 나눠 담습니다.</div>
   </div>
@@ -379,8 +397,12 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
     <label>산정 방식</label><select data-k="feeMode"><option>상한-하한</option><option>기준-하한</option><option>직접입력</option></select>
     <label>수수료 요율</label><select data-k="feeRate"><option>하한요율</option><option>기준요율</option><option>상한요율</option></select>
     <label>직접입력 수수료</label><input data-k="feeMan" placeholder="직접입력 선택 시">
+    <label>부가가치세</label><select data-k="feeVat"><option>별도 표시 안 함</option><option>10% 더해 청구</option></select>
+    <label>회보서 첨부</label><input data-k="repAttach" class="w3" placeholder="감정평가서 1부, 청구서 1부.  끝.">
    </div>
    <div class="kp" id="feeKp" style="margin-top:12px"></div>
+   <div class="bar" style="margin-top:12px"><button class="b" data-dl2="bill">청구서 내려받기 (.hwpx)</button><button class="b" data-dl2="rep">회보서 내려받기 (.hwpx)</button><button class="b s" data-dl2="rep,bill">회보서+청구서 한 파일로</button></div>
+   <div class="hint" style="margin-top:6px">청구서·회보서는 평가서 전체 파일에는 들어가지 않고 따로 받습니다. 은행·계좌는 ① 감정평가법인 정보에 적어 두면 계속 쓰입니다. 미리보기 탭에서 문장을 고칠 수도 있습니다.</div>
   </div>
  </section>
 
@@ -427,7 +449,7 @@ Q('.fg').forEach(g=>{const k=[...g.children];for(let i=0;i<k.length-1;i++){const
 const S={mode:'single',type:'res',step:1,doc:'op',memo:[],units:[],cases:[],prec:[],edits:{}};
 
 function won(n){n=Math.round(n);if(!n)return'영';const u=['','만','억','조'];let r='',i=0;while(n>0){const p=n%10000;if(p)r=p.toLocaleString('ko-KR')+u[i]+(r?' '+r:'');n=Math.floor(n/10000);i++}return r}
-function dfix(v){const d=String(v).replace(/\D/g,'');return d.length===8?d.slice(0,4)+'.'+d.slice(4,6)+'.'+d.slice(6):v}
+function dfix(v){if(/^\s*\d{4}[-.\/]\d{1,2}[-.\/]\d{1,2}\s*$/.test(String(v))){const m=String(v).trim().split(/[-.\/]/);return `${m[0]}.${m[1].padStart(2,'0')}.${m[2].padStart(2,'0')}`}const d=String(v).replace(/\D/g,'');return d.length===8?d.slice(0,4)+'.'+d.slice(4,6)+'.'+d.slice(6):v}
 function landArea(v){const m=String(v).match(/([\d.]+)\s*\/\s*([\d.]+)/);return m?{txt:v,val:null,frac:[+m[1],+m[2]]}:{txt:v,val:N(v)}}
 const fv=k=>{const e=document.querySelector(`[data-k="${k}"]`);return e?e.value.trim():''};
 
@@ -463,7 +485,26 @@ function onPaste(id,map,list,mk){
  $(id).addEventListener('input',()=>{const t=$(id).value;if(!t.includes('\t')&&!t.includes('\n'))return;
   const rows=parseTSV(t,map);rows.forEach(r=>S[list].push(mk(r)));$(id).value='';drawTbl({units:'uB',cases:'cB',prec:'pB'}[list]);sync()});
 }
-onPaste('cPaste',{loc:['소재지','주소'],bn:['건물명','단지'],dfh:['동','층','호'],ex:['전유','면적'],price:['거래금액','금액','가격'],date:['거래일','계약일','거래시점','일자']},'cases',r=>({...r,sel:true,...CF0}));
+/* KAIS: blocks of 「상세물건번호 시군구 소재지 지번 … 기타주소 거래시점 전체면적 전용면적 물건금액 단가 사용승인일자」 */
+function splitUnit(etc){const t=String(etc||'').trim().split(/\s+/).filter(Boolean);let ho='',dong='',name=[];
+ t.forEach(w=>{if(/^(B|지하)?\d+호$/i.test(w))ho=w;else if(/^([가-힣A-Za-z]|\d{1,4})동$/.test(w)&&!ho)dong=w;else if(!ho)name.push(w)});
+ const n=(ho.match(/\d+/)||[''])[0],fl=/^(B|지하)/i.test(ho)?'지하':n.length>=3?String(Math.floor(+n/100))+'층':'';
+ return{bn:name.join(' '),dfh:[dong,fl,ho].filter(Boolean).join('/')}}
+function parseKais(txt){
+ const lines=txt.split(/\r?\n/);let H=null;const out=[];
+ lines.forEach(l=>{const c=l.split('\t').map(x=>x.trim());if(c.filter(Boolean).length<3)return;
+  if(c.includes('물건금액')||(c.includes('거래시점')&&c.includes('지번'))){H={};c.forEach((h,i)=>{if(h)H[h.replace(/\s/g,'')]=i});return}
+  if(!H)return;const g=k=>H[k]!=null?(c[H[k]]||''):'';
+  const price=g('물건금액')||g('거래금액');if(!N(price))return;
+  const u=splitUnit(g('기타주소'));
+  out.push({loc:[g('시군구'),g('소재지'),g('지번')].filter(Boolean).join(' ').replace(/\s+/g,' '),bn:u.bn,dfh:u.dfh,ex:String(+N(g('전용면적')||g('전체면적'))||''),price:Number(N(price)).toLocaleString('ko-KR'),date:dfix(g('거래시점')),approve:dfix(g('사용승인일자')),sel:true,...CF0})});
+ return out;
+}
+$('cPaste').addEventListener('input',()=>{const t=$('cPaste').value;if(!t.includes('\t')&&!t.includes('\n'))return;
+ let rows=parseKais(t);
+ if(!rows.length)rows=parseTSV(t,{loc:['소재지','주소'],bn:['건물명','단지'],dfh:['동','층','호'],ex:['전유','면적'],price:['거래금액','금액','가격'],date:['거래일','계약일','거래시점','일자']}).map(r=>({...r,date:dfix(r.date),sel:true,...CF0}));
+ rows.forEach(r=>S.cases.push(r));$('cPaste').value='';drawTbl('cB');sync();
+ const m=$('cMsg');if(m)m.textContent=rows.length?`사례 ${rows.length}건을 추가했습니다.`:'인식된 사례가 없습니다. 머리행(상세물건번호·시군구·소재지·지번…)까지 함께 복사했는지 확인하세요.'});
 onPaste('pPaste',{loc:['소재지','주소'],bn:['건물명','건명'],date:['기준시점','가격시점','일자'],purpose:['목적'],up:['단가']},'prec',r=>r);
 onPaste('uPaste',{dong:['동'],floor:['층'],ho:['호'],ex:['전유'],co:['공용'],land:['대지'],ix:['개별','보정']},'units',r=>({...r,ix:r.ix||'1.00'}));
 
@@ -500,12 +541,26 @@ function drawSel(R){
  $('sB').innerHTML=R.cs.length?R.cs.map(c=>`<tr><td><input type="checkbox" data-s="${c.i}" ${c.sel?'checked':''} style="width:auto"></td><td>${SYM[c.i]||c.i+1}</td><td>${esc(c.loc)}</td><td>${esc(c.bn)}</td><td>${esc(c.dfh)}</td><td class="num">${esc(c.ex)}</td><td class="num">${c.raw?F(c.raw):'-'}</td><td>${esc(c.date)}</td>${['sj','tq','f1','f2','f3','f4'].map(f=>`<td><input class="num" data-q="${c.i}" data-f="${f}" value="${esc(c[f]??(f==='f1'?c.rg:f==='f3'?c.ix:'')??'')}" placeholder="1.000" style="width:${f==='tq'?84:66}px"></td>`).join('')}<td class="num"><b>${c.adj?F(c.adj):'-'}</b></td></tr>`).join('')
   :`<tr><td colspan="15" style="color:var(--mu);padding:16px">③ 사례 등 입력에서 사례를 추가해주세요.</td></tr>`;
  if(!$('tqBox').contains(document.activeElement))drawTq(R);
+ if(!$('facBox').contains(document.activeElement))drawFac(R);
  $('selNote').textContent=`※ 선정된 사례: ${R.sel.length}건 · 시점수정치 칸을 눌러 바로 입력하거나, 아래 「시점수정 산정내역」에 계산 결과를 붙여넣으세요. `+(res?'주거용: 기준시점 지수 ÷ 거래시점 지수 (한국부동산원 아파트 매매가격지수 등).':'비주거용: (1 + 분기 자본수익률)^경과 분기수 (상업용 부동산 임대동향조사).');
 }
 function drawTq(R){
  $('tqBox').innerHTML=R.sel.length?R.sel.map(c=>`<div class="tqi"><div class="slh"><b>사례 #${c.i+1} · ${esc([c.bn||c.loc,c.dfh].filter(Boolean).join(' '))}${c.date?` (거래시점 ${esc(c.date)})`:''}</b><span class="tqv" data-tqv="${c.i}">시점수정치 ${c.tqv.toFixed(5)}${c.tqPer?` · ${esc(c.tqPer.replace('~',' ~ '))}`:''}</span></div><textarea data-tqt="${c.i}" spellcheck="false" placeholder="[ ○○시 ○○구 ] - [ 아파트 ] 매매가격지수&#10;( 2026-02-25~2026-04-30 )&#10;거래사례의 거래시점 : 2026-02-25&#10;적용할 매매가격지수 : 거래시점의 직전달인 2026년 01월지수( 99.1 )를 적용함.&#10;본건평가의 기준시점 : 2026-04-30&#10;적용할 매매가격지수 : 기준시점의 직전달인 2026년 03월지수( 99.5 )를 적용함.&#10;적용할 수익률 : 99.5 / 99.1 ≒ 1.00404">${esc(c.tqText||'')}</textarea></div>`).join('')
   :'<div class="hint">위 사례 선택 표에서 사례를 선정하면 사례마다 붙여넣기 칸이 생깁니다.</div>';
 }
+/* 개별요인 근거 */
+const FACN=[['f1','단지 외부 요인'],['f2','단지 내부 요인'],['f3','호별 요인'],['f4','기타 요인']];
+function facWord(k,v){const up=v>1,eq=v===1;
+ if(k==='f1')return eq?'본건과 사례는 인근에 소재하여 대중교통의 편의성, 교육시설 및 편익시설과의 접근성 등 단지 외부요인은 대체로 유사함.':`본건은 사례 대비 대중교통의 편의성, 교육·편익시설과의 접근성 등 단지 외부요인에서 ${up?'우세함':'열세함'}.`;
+ if(k==='f2')return eq?'본건과 사례는 동일 단지 내에 소재하여 시공업체, 세대수, 건물의 구조 및 노후도 등 단지 내부요인은 동일함.':`본건은 사례 대비 시공업체의 브랜드, 단지 규모, 노후도 등 단지 내부요인에서 ${up?'우세함':'열세함'}.`;
+ if(k==='f3')return eq?'본건과 사례는 층별·향별·위치별 효용 및 전유면적 등 호별요인이 대체로 유사함.':`본건은 사례 대비 층별·향별·위치별 효용 등 호별요인에서 ${up?'우세함':'열세함'}.`;
+ return eq?'기타 가치에 영향을 미치는 요인은 대체로 유사함.':`본건은 사례 대비 기타요인에서 ${up?'우세함':'열세함'}.`}
+function drawFac(R){
+ $('facBox').innerHTML=R.sel.length?R.sel.map(c=>`<div class="tqi"><div class="slh"><b>사례 #${c.i+1} · ${esc([c.bn||c.loc,c.dfh].filter(Boolean).join(' '))}</b><span class="tqv">누계 ${c.fxv.toFixed(3)}</span></div>
+  <div class="fgrid">${FACN.map(([k,lab])=>`<label>${lab} <b>${c[k+'v'].toFixed(3)}</b></label><textarea data-fn="${c.i}|${k}N" rows="2" placeholder="${esc(facWord(k,c[k+'v']))}">${esc(c[k+'N']||'')}</textarea>`).join('')}</div></div>`).join('')
+  :'<div class="hint">위 사례 선택 표에서 사례를 선정하면 근거 입력 칸이 생깁니다.</div>';
+}
+document.addEventListener('input',e=>{const k=e.target.dataset.fn;if(!k)return;const [i,f]=k.split('|');S.cases[+i][f]=e.target.value;sync()});
 function parseTq(t){
  const v=[...t.matchAll(/≒\s*([0-9]+\.[0-9]+)/g)].pop()||[...t.matchAll(/시점수정치\s*[:：]?\s*([0-9]+\.[0-9]+)/g)].pop();
  const m=t.match(/(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})\s*~\s*(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/);
@@ -550,7 +605,18 @@ function render(R){
 }
 
 /* nav */
-function go(n){S.step=Math.min(4,Math.max(1,n));Q('section[data-s]').forEach(s=>s.hidden=+s.dataset.s!==S.step);
+function defaults(){
+ const multi=S.mode==='multi',addr=(multi?fv('jibun2'):fv('jibun'))||'',dong=addr.replace(/\s+(산\s*)?\d+(-\d+)?(\s*외\s*\d+\s*필지)?\s*$/,''),loc=fv('loc'),use=fv('useE')||fv('useT')||'아파트',res=S.type==='res';
+ return{env:`본건은 ${dong||'○○시 ○○구 ○○동'} 소재 ${loc?loc+' 인근에':''} 위치하며, 주위는 ${res?'아파트단지, 다세대주택, 연립주택, 단독주택, 근린생활시설, 공원 및 학교 등이 소재하는 주거지대로서':'근린생활시설, 업무시설 및 판매시설 등이 소재하는 상업지대로서'} 주위환경은 보통임.`.replace(/\s+/g,' '),
+  traffic:'본건 소재 건물 인근까지 차량접근이 가능하며, 인근에 시내버스정류장 등이 소재하는 등 대중교통 여건은 보통임.',
+  bldNote:'외벽: 몰탈 위 페인팅 마감 등\n창호: 샷시 창호 등임.',useState:`본건은 공부상 ${use}임.`,
+  facility:res?'기본적인 위생 및 급·배수설비, 난방설비 등이 갖추어져 있음.':'기본적인 위생 및 급·배수설비, 냉난방설비 등이 갖추어져 있음.',
+  diff:'없 음.',lease:'-',etcRef:'-',lvlNote:'건축년도, 입지, 전유면적의 크기, 층별, 위치별 효용 등에 따라 가격 차이 있음',
+  tqBasis:res?'한국부동산원 발표 “아파트 매매가격지수”':'한국부동산원 발표 상업용부동산 임대동향조사의 자본수익률'};
+}
+function fillDefaults(){const d=defaults();Object.keys(d).forEach(k=>{const el=document.querySelector(`[data-k="${k}"]`);if(el&&!el.value.trim())el.value=d[k]})}
+$('fillDef').onclick=()=>{fillDefaults();sync()};
+function go(n){S.step=Math.min(4,Math.max(1,n));if(S.step>=3)fillDefaults();Q('section[data-s]').forEach(s=>s.hidden=+s.dataset.s!==S.step);
  Q('#steps .pill').forEach(p=>{const g=+p.dataset.g;p.className='pill'+(g===S.step?' on':g<S.step?' dn':'')});
  $('pv').style.visibility=S.step===1?'hidden':'visible';$('nx').hidden=S.step===4;
  if(S.step===4)sync();window.scrollTo({top:0})}
@@ -563,7 +629,12 @@ $('mS').onclick=()=>setMode('single');$('mM').onclick=()=>setMode('multi');
 $('tR').onclick=()=>{S.type='res';sync()};$('tC').onclick=()=>{S.type='com';sync()};
 document.addEventListener('input',e=>{if(e.target.dataset.k)sync()});
 document.addEventListener('change',e=>{if(e.target.dataset.k)sync()});
-document.addEventListener('focusout',e=>{const k=e.target.dataset.k;if(['approve','reqDate','baseDate','writeDate'].includes(k)){e.target.value=dfix(e.target.value);sync()}});
+const DATEK=['approve','reqDate','baseDate','writeDate','selfDate'],MONEYK=['selfPrice','desk','feePaid','feeSpecial','feeMan','lvlLo','lvlHi','upMan'];
+function fmtMoney(el){const d=el.value.replace(/[^\d]/g,'');const v=d?Number(d).toLocaleString('ko-KR'):'';if(v!==el.value){el.value=v;try{el.setSelectionRange(v.length,v.length)}catch(x){}}}
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
+ if(MONEYK.includes(k)||(t.dataset.c==='price'))fmtMoney(t);
+ if(DATEK.includes(k)&&/^\d{8}$/.test(t.value.trim()))t.value=dfix(t.value.trim())},true);
+document.addEventListener('focusout',e=>{const k=e.target.dataset.k;if(DATEK.includes(k)){e.target.value=dfix(e.target.value);sync()}});
 
 /* panels */
 const sh=$('shell');
@@ -581,7 +652,7 @@ $('mL').onclick=e=>{const i=e.target.dataset.m;if(i!=null){S.memo.splice(+i,1);d
 /* save / load (this browser only) */
 const KEY='exactc:';
 function snapshot(){const f={};Q('[data-k]').forEach(e=>f[e.dataset.k]=e.type==='checkbox'?e.checked:e.value);return{f,mode:S.mode,type:S.type,units:S.units,cases:S.cases,prec:S.prec,edits:S.edits,memo:S.memo.filter(m=>!m.img),t:Date.now()}}
-function save(){const n=fv('no');if(!n)return;try{localStorage.setItem(KEY+n,JSON.stringify(snapshot()))}catch(e){}listSaved()}
+function save(){const n=fv('no');if(!n)return;try{localStorage.setItem(KEY+n,JSON.stringify(snapshot()))}catch(e){}listSaved();if(pdfs.length&&pdfKeyDone!==n+'|'+pdfs.length)savePdfs()}
 function listSaved(){let ks=[];try{ks=Object.keys(localStorage).filter(k=>k.startsWith(KEY))}catch(e){}
  $('svb').textContent=`저장된 건 (${ks.length})`;
  $('savedList').innerHTML=ks.length?ks.map(k=>{let o={};try{o=JSON.parse(localStorage.getItem(k))}catch(e){}return`<div class="bar"><button class="b s" data-ld="${esc(k)}" style="text-align:left;flex:1">${esc(k.slice(KEY.length))} · ${esc(o.f?.jibun||o.f?.jibun2||'소재지 없음')} · ${esc(o.f?.bname||o.f?.bname2||'')}</button><button class="x" data-rm="${esc(k)}" aria-label="삭제">삭제</button></div>`}).join(''):'<div class="hint">저장된 건이 없습니다. ② 접수개요에서 접수번호를 입력하면 자동 저장됩니다.</div>'}
@@ -590,11 +661,11 @@ $('savedList').onclick=e=>{const ld=e.target.dataset.ld,rm=e.target.dataset.rm;
  if(rm){try{localStorage.removeItem(rm)}catch(x){}listSaved();return}
  if(ld){let o;try{o=JSON.parse(localStorage.getItem(ld))}catch(x){return}load(o);$('savedBox').hidden=true}};
 function load(o){Q('[data-k]').forEach(e=>{const v=o.f&&o.f[e.dataset.k];if(v==null)return;if(e.type==='checkbox')e.checked=!!v;else e.value=v});
- S.type=o.type||'res';S.edits=o.edits||{};S.units=o.units||[];S.cases=o.cases||[];S.prec=o.prec||[];S.memo=o.memo||[];
+ loadPdfs(o.f&&o.f.no);S.type=o.type||'res';S.edits=o.edits||{};S.units=o.units||[];S.cases=o.cases||[];S.prec=o.prec||[];S.memo=o.memo||[];
  ['uB','cB','pB'].forEach(drawTbl);drawMemo();setMode(o.mode||'single');go(1)}
 function blank(){Q('[data-k]').forEach(e=>{if(e.type==='checkbox'){e.checked=true;return}e.value=e.tagName==='SELECT'?e.options[0].value:(e.defaultValue||'')});
  $('wDate').value=new Date().toISOString().slice(0,10).replace(/-/g,'.');
- loadFirm();S.edits={};S.units=[];S.cases=[];S.prec=[];S.type='res';['uB','cB','pB'].forEach(drawTbl);$('savedBox').hidden=true;setMode('single');go(1)}
+ loadFirm();if(typeof pdfs!=='undefined'){pdfs=[];drawPdf()}S.edits={};S.units=[];S.cases=[];S.prec=[];S.type='res';['uB','cB','pB'].forEach(drawTbl);$('savedBox').hidden=true;setMode('single');go(1)}
 const FK='exactc_firm';
 function loadFirm(){let o={};try{o=JSON.parse(localStorage.getItem(FK)||'{}')}catch(e){}Q('[data-firm]').forEach(e=>{if(o[e.dataset.k])e.value=o[e.dataset.k]})}
 document.addEventListener('input',e=>{if(e.target.dataset.firm==null)return;const o={};Q('[data-firm]').forEach(x=>o[x.dataset.k]=x.value);try{localStorage.setItem(FK,JSON.stringify(o))}catch(x){}});
@@ -621,12 +692,33 @@ try{$('apiKey').value=localStorage.getItem(KK)||''}catch(e){}
 keyState();
 $('apiKey').addEventListener('input',()=>{try{localStorage.setItem(KK,$('apiKey').value.trim())}catch(e){}keyState()});
 $('keyTog').onclick=()=>{const p=$('apiKey').type==='password';$('apiKey').type=p?'text':'password';$('keyTog').textContent=p?'숨김':'보기'};
-function drawPdf(){$('pdfList').innerHTML=pdfs.map((p,i)=>`<li class="${p.st||''}"><span>${esc(p.name)}</span><em>${(p.size/1024/1024).toFixed(1)}MB${p.st==='done'?' · 인식됨':p.st==='err'?' · 실패':''}</em><button class="x" data-pd="${i}" aria-label="삭제">×</button></li>`).join('')}
+function drawPdf(){$('pdfList').innerHTML=pdfs.map((p,i)=>`<li class="${p.st||''}"><span class="pdl" data-pdl="${i}" title="이 파일 내려받기">${esc(p.name)}</span><em>${(p.size/1024/1024).toFixed(1)}MB${p.st==='done'?' · 인식됨':p.st==='err'?' · 실패':''}</em><button class="x" data-pd="${i}" aria-label="삭제">×</button></li>`).join('')}
 $('pdfAdd').onclick=()=>$('pdfIn').click();
 $('pdfIn').onchange=()=>{const fs=[...$('pdfIn').files];$('pdfIn').value='';
  fs.forEach(f=>{if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))return;if(f.size>30*1024*1024){$('pdfMsg').textContent=`${f.name}: 30MB를 넘어 제외했습니다.`;return}
-  const r=new FileReader();r.onload=()=>{pdfs.push({name:f.name,size:f.size,b64:String(r.result).split(',')[1]});drawPdf()};r.readAsDataURL(f)})};
-$('pdfList').onclick=e=>{const i=e.target.dataset.pd;if(i!=null){pdfs.splice(+i,1);drawPdf()}};
+  const r=new FileReader();r.onload=()=>{pdfs.push({name:f.name,size:f.size,b64:String(r.result).split(',')[1]});drawPdf();savePdfs()};r.readAsDataURL(f)})};
+$('pdfList').onclick=e=>{const i=e.target.dataset.pd,d=e.target.dataset.pdl;if(i!=null){pdfs.splice(+i,1);drawPdf();savePdfs()}else if(d!=null){const p=pdfs[+d];dlBlob(b64Blob(p.b64,'application/pdf'),p.name)}};
+/* keep uploaded PDFs per 접수번호 in this browser (IndexedDB), download again later */
+const IDB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r=indexedDB.open('exactc',1);r.onupgradeneeded=()=>r.result.createObjectStore('pdfs');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
+ async put(k,v){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction('pdfs','readwrite');t.objectStore('pdfs').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})},
+ async get(k){const db=await this.open();return new Promise((ok,no)=>{const q=db.transaction('pdfs').objectStore('pdfs').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}};
+let pdfKeyDone='';
+async function savePdfs(){const n=fv('no');if(!n)return;try{await IDB.put(n,pdfs.map(p=>({name:p.name,size:p.size,b64:p.b64})));pdfKeyDone=n+'|'+pdfs.length}catch(e){}}
+async function loadPdfs(n){pdfs=[];try{const v=n?await IDB.get(n):null;if(Array.isArray(v))pdfs=v}catch(e){}pdfKeyDone=n+'|'+pdfs.length;drawPdf()}
+function b64Blob(b64,type){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
+function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|]/g,'_');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('PDF 도구를 불러오지 못했습니다.'));document.head.appendChild(s)})}
+$('pdfDl').onclick=async()=>{
+ if(!pdfs.length){$('pdfKeep').textContent='올린 공부서류 PDF가 없습니다.';return}
+ const name=(fv('no')||'평가서')+'_공부서류';
+ if(pdfs.length===1){dlBlob(b64Blob(pdfs[0].b64,'application/pdf'),name+'.pdf');return}
+ const btn=$('pdfDl');btn.disabled=true;btn.textContent='합치는 중…';
+ try{if(!window.PDFLib)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js');
+  const out=await PDFLib.PDFDocument.create();
+  for(const p of pdfs){const src=await PDFLib.PDFDocument.load(Uint8Array.from(atob(p.b64),c=>c.charCodeAt(0)),{ignoreEncryption:true});(await out.copyPages(src,src.getPageIndices())).forEach(pg=>out.addPage(pg))}
+  dlBlob(new Blob([await out.save()],{type:'application/pdf'}),name+'.pdf');$('pdfKeep').textContent=`${pdfs.length}개 파일을 한 PDF로 합쳐 내려받았습니다.`}
+ catch(e){$('pdfKeep').textContent='합치지 못해 파일을 하나씩 내려받습니다. ('+e.message+')';pdfs.forEach(p=>dlBlob(b64Blob(p.b64,'application/pdf'),p.name))}
+ finally{btn.disabled=false;btn.textContent='공부서류 PDF 내려받기 (한 파일로)'}};
 const FIELDS={jibun:'지번주소(시도부터 전체)',road:'도로명주소',bname:'건물명(단지명)',kind:'종류 (예: 공동주택(아파트), 판매시설(비주거용))',dong:'동 (예: 101동)',floor:'층 (숫자)',ho:'호 (예: 1503호)',exArea:'전유면적 ㎡ 숫자',coArea:'공용면적 ㎡ 숫자',landArea:'대지권 (등기 표기 그대로, 예: 58/4932 또는 면적)',approve:'사용승인일 YYYY.MM.DD',zone:'용도지역',struct:'주구조',owner:'소유자(현재 등기명의인)',useT:'주용도(표제부)',useE:'주용도(전유부)',scale:'단지규모 (예: 12개동 / 1,024세대)',siteArea:'대지면적 ㎡',gfa:'연면적 ㎡',floors:'층수 "지상/ 지하" (예: 21/ 2)',floorAreas:'층별면적, 한 줄에 "층표시 면적"',structReg:'등기 표제부 건물내역의 구조 문구',landUse:'토지이용계획 지역·지구등 지정여부 내용'};
 $('pdfRun').onclick=async()=>{
  const key=$('apiKey').value.trim();
@@ -662,7 +754,7 @@ let RG,PREV=false;              /* style registries / preview mode flag */
 function regInit(){RG={cp:[],cpk:{},pp:[],ppk:{},bf:[],bfk:{},pid:0,tid:0,img:[]};CP({});PP({});RG.bf.push({});RG.bf.push({});RG.bfk['n1']=1}
 const key=o=>JSON.stringify(o);
 function CP(o){if(typeof o==='number')return o;const k={f:o.f||'d',s:o.s||10,b:o.b?1:0,u:o.u?1:0,sp:o.sp||0,c:o.c||'#000000'},kk=key(k);if(RG.cpk[kk]==null){RG.cpk[kk]=RG.cp.length;RG.cp.push(k)}return RG.cpk[kk]}
-function PP(o){if(typeof o==='number')return o;const k={al:o.al||'JUSTIFY',l:o.l||0,i:o.i||0,pv:o.pv||0,nx:o.nx||0,ls:o.ls||160},kk=key(k);if(RG.ppk[kk]==null){RG.ppk[kk]=RG.pp.length;RG.pp.push(k)}return RG.ppk[kk]}
+function PP(o){if(typeof o==='number')return o;const k={al:o.al||'JUSTIFY',l:o.l||0,i:o.i||0,pv:o.pv||0,nx:o.nx||0,ls:Math.max(o.ls||170,150),kn:o.kn?1:0,kl:o.kl?1:0},kk=key(k);if(RG.ppk[kk]==null){RG.ppk[kk]=RG.pp.length;RG.pp.push(k)}return RG.ppk[kk]}
 function BF(o){const k={l:o.l||'N',r:o.r||'N',t:o.t||'N',b:o.b||'N',fill:o.fill||'',w:o.w||'0.12 mm'},kk=key(k);if(RG.bfk[kk]==null){RG.bf.push(k);RG.bfk[kk]=RG.bf.length}return RG.bfk[kk]}
 const BOX={l:'S',r:'S',t:'S',b:'S'},BLUE='#DCE6F2',YEL='#FFFF66',GREY='#D9D9D9';
 const box=f=>BF({...BOX,fill:f||''});
@@ -675,14 +767,14 @@ function hwpHeader(){
  const T={S:'SOLID',N:'NONE',D:'DOT'};
  const bfx=(b,id)=>`<hh:borderFill id="${id}" threeD="0" shadow="0" centerLine="NONE" breakCellSeparateLine="0"><hh:slash type="NONE" Crooked="0" isCounter="0"/><hh:backSlash type="NONE" Crooked="0" isCounter="0"/><hh:leftBorder type="${T[b.l||'N']}" width="${b.w||'0.12 mm'}" color="#000000"/><hh:rightBorder type="${T[b.r||'N']}" width="${b.w||'0.12 mm'}" color="#000000"/><hh:topBorder type="${T[b.t||'N']}" width="${b.w||'0.12 mm'}" color="#000000"/><hh:bottomBorder type="${T[b.b||'N']}" width="${b.w||'0.12 mm'}" color="#000000"/><hh:diagonal type="SOLID" width="0.1 mm" color="#000000"/>${b.fill?`<hc:fillBrush><hc:winBrush faceColor="${b.fill}" hatchColor="#999999" alpha="0"/></hc:fillBrush>`:''}</hh:borderFill>`;
  const cps=RG.cp.map((c,i)=>`<hh:charPr id="${i}" height="${Math.round(c.s*100)}" textColor="${c.c}" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="2"><hh:fontRef ${seven(c.f==='m'?1:0)}/><hh:ratio ${seven(100)}/><hh:spacing ${seven(c.sp)}/><hh:relSz ${seven(100)}/><hh:offset ${seven(0)}/>${c.b?'<hh:bold/>':''}<hh:underline type="${c.u?'BOTTOM':'NONE'}" shape="SOLID" color="#000000"/><hh:strikeout shape="NONE" color="#000000"/><hh:outline type="NONE"/><hh:shadow type="NONE" color="#B2B2B2" offsetX="10" offsetY="10"/></hh:charPr>`).join('');
- const pps=RG.pp.map((p,i)=>`<hh:paraPr id="${i}" tabPrIDRef="0" condense="0" fontLineHeight="0" snapToGrid="1" suppressLineNumbers="0" checked="0"><hh:align horizontal="${p.al}" vertical="BASELINE"/><hh:heading type="NONE" idRef="0" level="0"/><hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="KEEP_WORD" widowOrphan="0" keepWithNext="0" keepLines="0" pageBreakBefore="0" lineWrap="BREAK"/><hh:autoSpacing eAsianEng="0" eAsianNum="0"/><hh:margin><hc:intent value="${p.i}" unit="HWPUNIT"/><hc:left value="${p.l}" unit="HWPUNIT"/><hc:right value="0" unit="HWPUNIT"/><hc:prev value="${p.pv}" unit="HWPUNIT"/><hc:next value="${p.nx}" unit="HWPUNIT"/></hh:margin><hh:lineSpacing type="PERCENT" value="${p.ls}" unit="HWPUNIT"/><hh:border borderFillIDRef="2" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/></hh:paraPr>`).join('');
+ const pps=RG.pp.map((p,i)=>`<hh:paraPr id="${i}" tabPrIDRef="0" condense="0" fontLineHeight="0" snapToGrid="1" suppressLineNumbers="0" checked="0"><hh:align horizontal="${p.al}" vertical="BASELINE"/><hh:heading type="NONE" idRef="0" level="0"/><hh:breakSetting breakLatinWord="KEEP_WORD" breakNonLatinWord="KEEP_WORD" widowOrphan="0" keepWithNext="${p.kn?1:0}" keepLines="${p.kl?1:0}" pageBreakBefore="0" lineWrap="BREAK"/><hh:autoSpacing eAsianEng="0" eAsianNum="0"/><hh:margin><hc:intent value="${p.i}" unit="HWPUNIT"/><hc:left value="${p.l}" unit="HWPUNIT"/><hc:right value="0" unit="HWPUNIT"/><hc:prev value="${p.pv}" unit="HWPUNIT"/><hc:next value="${p.nx}" unit="HWPUNIT"/></hh:margin><hh:lineSpacing type="PERCENT" value="${p.ls}" unit="HWPUNIT"/><hh:border borderFillIDRef="2" offsetLeft="0" offsetRight="0" offsetTop="0" offsetBottom="0" connect="0" ignoreMargin="0"/></hh:paraPr>`).join('');
  return XH+`<hh:head ${NS} version="1.4" secCnt="1"><hh:beginNum page="1" footnote="1" endnote="1" pic="1" tbl="1" equation="1"/><hh:refList>`+
  `<hh:fontfaces itemCnt="7">${faces}</hh:fontfaces><hh:borderFills itemCnt="${RG.bf.length}">${RG.bf.map((b,i)=>bfx(b,i+1)).join('')}</hh:borderFills>`+
  `<hh:charProperties itemCnt="${RG.cp.length}">${cps}</hh:charProperties><hh:tabProperties itemCnt="1"><hh:tabPr id="0" autoTabLeft="0" autoTabRight="0"/></hh:tabProperties>`+
  `<hh:paraProperties itemCnt="${RG.pp.length}">${pps}</hh:paraProperties><hh:styles itemCnt="1"><hh:style id="0" type="PARA" name="바탕글" engName="Normal" paraPrIDRef="0" charPrIDRef="0" nextStyleIDRef="0" langID="1042" lockForm="0"/></hh:styles>`+
  `</hh:refList><hh:compatibleDocument targetProgram="HWP201X"><hh:layoutCompatibility/></hh:compatibleDocument><hh:docOption><hh:linkinfo path="" pageInherit="0" footnoteInherit="0"/></hh:docOption><hh:trackchangeConfig flags="56"/></hh:head>`;
 }
-const SECPR='<hp:secPr id="" textDirection="HORIZONTAL" spaceColumns="1134" tabStop="8000" tabStopVal="4000" tabStopUnit="HWPUNIT" outlineShapeIDRef="1" memoShapeIDRef="0" textVerticalWidthHead="0" masterPageCnt="0"><hp:grid lineGrid="0" charGrid="0" wonggojiFormat="0"/><hp:startNum pageStartsOn="BOTH" page="0" pic="0" tbl="0" equation="0"/><hp:visibility hideFirstHeader="0" hideFirstFooter="0" hideFirstMasterPage="0" border="SHOW_ALL" fill="SHOW_ALL" hideFirstPageNum="0" hideFirstEmptyLine="0" showLineNumber="0"/><hp:lineNumberShape restartType="0" countBy="0" distance="0" startNumber="0"/><hp:pagePr landscape="WIDELY" width="59528" height="84186" gutterType="LEFT_ONLY"><hp:margin header="2835" footer="2835" gutter="0" left="5669" right="5669" top="4252" bottom="4252"/></hp:pagePr><hp:footNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="-1" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="283" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="EACH_COLUMN" beneathText="0"/></hp:footNotePr><hp:endNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="14692344" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="0" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="END_OF_DOCUMENT" beneathText="0"/></hp:endNotePr><hp:pageBorderFill type="BOTH" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill><hp:pageBorderFill type="EVEN" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill><hp:pageBorderFill type="ODD" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill></hp:secPr><hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl>';
+const SECPR='<hp:secPr id="" textDirection="HORIZONTAL" spaceColumns="1134" tabStop="8000" tabStopVal="4000" tabStopUnit="HWPUNIT" outlineShapeIDRef="1" memoShapeIDRef="0" textVerticalWidthHead="0" masterPageCnt="0"><hp:grid lineGrid="0" charGrid="0" wonggojiFormat="0"/><hp:startNum pageStartsOn="BOTH" page="0" pic="0" tbl="0" equation="0"/><hp:visibility hideFirstHeader="0" hideFirstFooter="0" hideFirstMasterPage="0" border="SHOW_ALL" fill="SHOW_ALL" hideFirstPageNum="0" hideFirstEmptyLine="0" showLineNumber="0"/><hp:lineNumberShape restartType="0" countBy="0" distance="0" startNumber="0"/><hp:pagePr landscape="WIDELY" width="59528" height="84186" gutterType="LEFT_ONLY"><hp:margin header="2835" footer="2835" gutter="0" left="5669" right="5669" top="5669" bottom="4252"/></hp:pagePr><hp:footNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="-1" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="283" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="EACH_COLUMN" beneathText="0"/></hp:footNotePr><hp:endNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="14692344" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="0" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="END_OF_DOCUMENT" beneathText="0"/></hp:endNotePr><hp:pageBorderFill type="BOTH" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill><hp:pageBorderFill type="EVEN" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill><hp:pageBorderFill type="ODD" borderFillIDRef="1" textBorder="PAPER" headerInside="0" footerInside="0" fillArea="PAPER"><hp:offset left="1417" right="1417" top="1417" bottom="1417"/></hp:pageBorderFill></hp:secPr><hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl>';
 
 /* ---------- document blocks (shared by preview and 한글 output) ---------- */
 function P(t,o={}){return{k:'p',t:String(t??''),cp:CP(o.cp||{}),pp:PP(o.pp||{}),brk:o.brk?1:0,cap:o.cap}}
@@ -698,13 +790,13 @@ function TBL(ratios,rows,o={}){
    const raw=Array.isArray(cell.t)?cell.t:String(cell.t??'').split('\n');
    const blocks=raw.map(it=>it&&it.k?it:(it&&typeof it==='object')?P(it.t,{cp:it.cp||cell.cp||dcp,pp:it.pp||cell.pp||dpp,cap:it.cap}):P(it,{cp:cell.cp||dcp,pp:cell.pp||dpp}));
    const sz=(cell.cp&&cell.cp.s)||dcp.s||9;
-   const need=cell.h||blocks.reduce((a,b)=>a+(b.k==='pic'?b.h+900:Math.round(sz*155)),0)+700;
+   const need=cell.h||blocks.reduce((a,b)=>a+(b.k==='pic'?b.h+900:Math.round(sz*175)),0)+900;
    if(rs===1)H[r]=Math.max(H[r]||0,need);
    cells.push({r,c,cs,rs,blocks,bf:typeof cell.bf==='number'?cell.bf:dbf,va:cell.va||'CENTER',m:cell.m||null,fixed:cell.h||0});c+=cs});
   H[r]=H[r]||(o.h||1500)});
  cells.forEach(x=>{x.w=ws.slice(x.c,x.c+x.cs).reduce((a,b)=>a+b,0);x.h=H.slice(x.r,x.r+x.rs).reduce((a,b)=>a+b,0)});
  const left=o.w&&o.w<TW&&!o.center;
- return{k:'tbl',W,ws,H,nr:rows.length,nc:ratios.length,cells,bf:dbf,pp:PP({al:left?'LEFT':'CENTER',l:left?TW-o.w:0,pv:o.pv||0,nx:o.nx==null?300:o.nx}),brk:0};
+ return{k:'tbl',W,ws,H,nr:rows.length,nc:ratios.length,cells,bf:dbf,pp:PP({al:left?'LEFT':'CENTER',l:left?TW-o.w:0,pv:o.pv||0,nx:o.nx==null?500:o.nx}),brk:0};
 }
 /* serialize blocks to HWPX XML */
 const pWrap=(pp,brk,inner)=>`<hp:p id="${RG.pid++}" paraPrIDRef="${pp}" styleIDRef="0" pageBreak="${brk?1:0}" columnBreak="0" merged="0">${inner}</hp:p>`;
@@ -716,10 +808,10 @@ function picXml(b){
 function ser(b){
  if(b.k==='p')return pWrap(b.pp,b.brk,`<hp:run charPrIDRef="${b.cp}"><hp:t>${X(b.t)}</hp:t></hp:run>`);
  if(b.k==='pic')return b.img?pWrap(b.pp,b.brk,`<hp:run charPrIDRef="0">${picXml(b)}<hp:t/></hp:run>`):pWrap(b.pp,b.brk,`<hp:run charPrIDRef="${CP({s:10,c:'#808080'})}"><hp:t>${X(b.ph)}</hp:t></hp:run>`);
- const trs=[];for(let r=0;r<b.nr;r++)trs.push('<hp:tr>'+b.cells.filter(c=>c.r===r).map(c=>{const m=c.m||[425,425,141,141];
+ const trs=[];for(let r=0;r<b.nr;r++)trs.push('<hp:tr>'+b.cells.filter(c=>c.r===r).map(c=>{const m=c.m||[425,425,280,280];
   return `<hp:tc name="" header="0" hasMargin="${c.m?1:0}" protect="0" editable="0" dirty="0" borderFillIDRef="${c.bf}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="${c.va}" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${c.blocks.map(ser).join('')}</hp:subList><hp:cellAddr colAddr="${c.c}" rowAddr="${c.r}"/><hp:cellSpan colSpan="${c.cs}" rowSpan="${c.rs}"/><hp:cellSz width="${c.w}" height="${c.h}"/><hp:cellMargin left="${m[0]}" right="${m[1]}" top="${m[2]}" bottom="${m[3]}"/></hp:tc>`}).join('')+'</hp:tr>');
  const TH=b.H.reduce((a,x)=>a+x,0),id=1000+RG.tid++;
- return pWrap(b.pp,b.brk,`<hp:run charPrIDRef="0"><hp:tbl id="${id}" zOrder="${RG.tid}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${b.nr}" colCnt="${b.nc}" cellSpacing="0" borderFillIDRef="${b.bf}" noAdjust="0"><hp:sz width="${b.W}" widthRelTo="ABSOLUTE" height="${TH}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:inMargin left="425" right="425" top="141" bottom="141"/>${trs.join('')}</hp:tbl><hp:t/></hp:run>`);
+ return pWrap(b.pp,b.brk,`<hp:run charPrIDRef="0"><hp:tbl id="${id}" zOrder="${RG.tid}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="${TH<52000?'NONE':'CELL'}" repeatHeader="1" rowCnt="${b.nr}" colCnt="${b.nc}" cellSpacing="0" borderFillIDRef="${b.bf}" noAdjust="0"><hp:sz width="${b.W}" widthRelTo="ABSOLUTE" height="${TH}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/><hp:inMargin left="425" right="425" top="141" bottom="141"/>${trs.join('')}</hp:tbl><hp:t/></hp:run>`);
 }
 
 /* ---------- data helpers ---------- */
@@ -745,17 +837,25 @@ function ctx(){
  return{R,multi,addr,bn,us,u0,title,addrDong,jibunNo,floorsTxt,lu,
   client:fv('client')||'-',no:fv('no')||'-',purpose:fv('purpose')||'-',submit:fv('submit')||'-',value:fv('value')||'시장가치',
   owner:fv('owner2')||fv('owner')||'-',cond:fv('cond')||'-',listBasis:fv('listBasis')||'-',base:fv('baseDate'),survey:fv('survey'),write:fv('writeDate'),
+  req:fv('reqDate'),bizNo:fv('bizNo'),bank:fv('bank'),acct:fv('acct'),holder:fv('holder'),
   firm:fv('firm')||'○○감정평가법인 주식회사',rep:fv('rep')||'○○○',firmAddr:fv('firmAddr'),tel:fv('tel'),fax:fv('fax'),appraiser:fv('appraiser'),reviewer:fv('reviewer'),
   struct:fv('structReg')||fv('struct')||'-',use:fv('useE')||fv('useT')||'아파트'};
 }
 const T_OP='감정평가액의 산출근거 및 결정의견';
+/* 가치형성요인 세부항목 (상업용·공업용은 사용자 양식을 받으면 교체 예정, 지금은 주거용과 같음) */
+const FI_RES=[[['단지','외부','요인'],['대중교통의 편의성','교육시설 등의 배치','도심지 및 상업 · 업무시설과의 접근성','차량이용의 편리성','공공시설 및 편익시설과의 배치','자연환경(조망, 풍치, 경관 등)']],
+ [['단지','내부','요인'],['시공업체의 브랜드','단지 내 총 세대수 및 최고층수','건물의 구조 및 마감상태','경과연수에 따른 노후도','단지 내 면적구성(대형, 중형, 소형)','단지 내 통로구조(복도식/계단식)']],
+ [['호별','요인'],['층별 효용','향별 효용','위치별 효용(동별 및 라인별)','전유부분의 면적 및 대지사용권의 크기','내부 평면방식(베이)','간선도로 및 철도 등에 의한 소음']],
+ [['기타','요인'],['기타 가치에 영향을 미치는 요인']]];
+const FACITEMS={'주거용':FI_RES,'상업용':FI_RES,'공업용':FI_RES};
 const C9={s:9},C10={s:10},C11={s:11};
-const pageTitle=(t,o={})=>P(t,{cp:{s:o.s||17,b:1,u:1,sp:o.sp||0,f:o.f||'d'},pp:{al:'CENTER',pv:o.pv||0,nx:o.nx||1600},brk:o.brk});
-const h1=t=>P(t,{cp:{s:15},pp:{al:'LEFT',pv:800,nx:700}});
-const h2=t=>P(t,{cp:{s:11.5},pp:{al:'LEFT',l:900,pv:900,nx:400}});
-const h3=t=>P(t,{cp:{s:11},pp:{al:'LEFT',l:1300,pv:500,nx:200}});
-const body=(t,l=1900)=>P(t,{cp:C11,pp:{al:'JUSTIFY',l,ls:180,nx:200}});
-const item=(t,l=1900,i=-1400)=>P(t,{cp:C11,pp:{al:'JUSTIFY',l:l+(-i),i,ls:170,nx:300}});
+const pageTitle=(t,o={})=>HD(P(t,{cp:{s:o.s||17,b:1,u:1,sp:o.sp||0,f:o.f||'d'},pp:{al:'CENTER',pv:o.pv||0,nx:o.nx||1600,kn:1},brk:o.brk}),0);
+const HD=(b,lv)=>(b.hd=lv,b);
+const h1=t=>HD(P(t,{cp:{s:15},pp:{al:'LEFT',pv:1200,nx:900,kn:1}}),1);
+const h2=t=>HD(P(t,{cp:{s:11.5},pp:{al:'LEFT',l:900,pv:1400,nx:500,kn:1}}),2);
+const h3=t=>HD(P(t,{cp:{s:11},pp:{al:'LEFT',l:1300,pv:800,nx:350,kn:1}}),3);
+const body=(t,l=1900)=>P(t,{cp:C11,pp:{al:'JUSTIFY',l,ls:195,nx:400,kl:1}});
+const item=(t,l=1900,i=-1400)=>P(t,{cp:C11,pp:{al:'JUSTIFY',l:l+(-i),i,ls:190,nx:450,kl:1}});
 const src=t=>P(t,{cp:{s:9.5},pp:{al:'RIGHT',nx:150}});
 const note=t=>P(t,{cp:{s:9.5},pp:{al:'LEFT',l:1300,pv:100}});
 const IW=TW-1300;
@@ -877,17 +977,14 @@ function pgOpinion(D){
   return[{t:tsym(c),cp:C10},{t:[ddate(per[0]),'~',ddate(per[1])],cp:C10},{t:c.tqv.toFixed(5),cp:C10},{t:det,cp:{s:9.5},pp:{al:'LEFT',ls:140}}]})],{w:IW,h:1900}));
  x.push(h3('라. 가치형성요인 비교'));
  const F95={s:9.5},grp=(name,items)=>items.map((t,i)=>i===0?[{t:name,rs:items.length,cp:F95},{t,cp:F95}]:[{t,cp:F95}]);
- x.push(TBL([1.4,3.4],[[{t:'구 분',cs:2,bf:box(BLUE),cp:F95}],[{t:'조 건',bf:box(BLUE),cp:F95},{t:'세 부 항 목',bf:box(BLUE),cp:F95}],
-  ...grp(['단지','외부','요인'],['대중교통의 편의성','교육시설 등의 배치','도심지 및 상업 · 업무시설과의 접근성','차량이용의 편리성','공공시설 및 편익시설과의 배치','자연환경(조망, 풍치, 경관 등)']),
-  ...grp(['단지','내부','요인'],['시공업체의 브랜드','단지 내 총 세대수 및 최고층수','건물의 구조 및 마감상태','경과연수에 따른 노후도','단지 내 면적구성(대형, 중형, 소형)','단지 내 통로구조(복도식/계단식)']),
-  ...grp(['호별','요인'],['층별 효용','향별 효용','위치별 효용(동별 및 라인별)','전유부분의 면적 및 대지사용권의 크기','내부 평면방식(베이)','간선도로 및 철도 등에 의한 소음']),
-  ...grp(['기타','요인'],['기타 가치에 영향을 미치는 요인'])],{w:IW,h:1250}));
- const word=(v,what)=>v===1?'본건과 사례는 대체로 유사함.':`본건은 사례대비 ${what}에서 ${v>1?'우세함':'열세함'}. (${v.toFixed(3)})`,sy=D.u0.sym||'가';
+ const FI=FACITEMS[fv('facType')]||FACITEMS['주거용'];
+ x.push(TBL([1.4,3.4],[[{t:'구 분',cs:2,bf:box(BLUE),cp:F95}],[{t:'조 건',bf:box(BLUE),cp:F95},{t:'세 부 항 목',bf:box(BLUE),cp:F95}],...FI.flatMap(([n,its])=>grp(n,its))],{w:IW,h:1250}));
+ const sy=D.u0.sym||'가';
  sel.forEach(c=>{
   x.push(P(`■ 기호(${sy}) / 사례 #${c.i+1}`,{cp:C11,pp:{al:'LEFT',l:1300,pv:500,nx:150}}));
-  const B=t=>({t,cs:2,bf:box(BLUE),cp:C10,pp:{al:'LEFT',l:300,ls:130}}),r2=(v,w)=>[{t:`(${sy})`,cp:C10},{t:word(v,w),cp:C10}];
-  const rows=[[H('기호'),H('비교내역')],[B('● 단지 외부 요인')],r2(c.f1v,'단지 외부요인'),[B('● 단지 내부 요인')],r2(c.f2v,'단지 내부요인'),[B('● 호별 요인')],r2(c.f3v,'층별효용 및 전유면적의 크기 등 호별요인')];
-  if(c.f4v!==1)rows.push([B('● 기타 요인')],r2(c.f4v,'기타요인'));
+  const B=t=>({t,cs:2,bf:box(BLUE),cp:C10,pp:{al:'LEFT',l:300,ls:150}}),r2=k=>[{t:`(${sy})`,cp:C10},{t:String(c[k+'N']||facWord(k,c[k+'v'])).split('\n'),cp:C10,pp:{al:'JUSTIFY',ls:160}}];
+  const rows=[[H('기호'),H('비교내역')],[B('● 단지 외부 요인')],r2('f1'),[B('● 단지 내부 요인')],r2('f2'),[B('● 호별 요인')],r2('f3')];
+  if(c.f4v!==1||c.f4N)rows.push([B('● 기타 요인')],r2('f4'));
   x.push(TBL([1.4,3.4],rows,{w:IW,h:2000}));
  });
  if(sel.length)x.push(P(`■ 기호(${sy}) 가치형성요인`,{cp:C11,pp:{al:'LEFT',l:1300,pv:500,nx:150}}),TBL([1,1,1,1,1,1.2,0.8],[[H('기호'),H(['단지','외부요인']),H(['단지','내부요인']),H('호별요인'),H('기타요인'),H(['개별요인비','교치']),H('비고')],
@@ -906,29 +1003,41 @@ function pgOpinion(D){
  return x;
 }
 function pgSpec(D){
- const R=D.R,BH={...BOX,fill:BLUE},last=8;
- const bd=(c,o={})=>BF({l:c===0?'S':'D',r:c===last?'S':'D',t:o.t||'N',b:o.b||'N',fill:o.fill||''});
- const row=(cells,o={})=>cells.map((t,c)=>({t:Array.isArray(t)?t:String(t??'').split('\n'),bf:bd(c,o),cp:C9,va:o.va||'TOP',pp:{al:c>=5&&c<=7?'RIGHT':'CENTER',ls:140}}));
- const head=[[{t:['일련','번호'],rs:2,bf:BF(BH)},{t:'소재지',rs:2,bf:BF(BH)},{t:'지 번',rs:2,bf:BF(BH)},{t:['지목 및','용   도'],rs:2,bf:BF(BH)},{t:['용도지역','및 구조'],rs:2,bf:BF(BH)},{t:'면  적  (㎡)',cs:2,bf:BF(BH)},{t:'감 정 평 가 액',bf:BF(BH)},{t:'비  고',rs:2,bf:BF(BH)}],
-  [{t:'공  부',bf:BF(BH)},{t:'사  정',bf:BF(BH)},{t:'금액(원)',bf:BF(BH)}]];
+ const R=D.R,BH={...BOX,fill:BLUE},last=9;
+ /* columns: 0 번호 1 소재지 2 지번 3 지목·용도 4 용도지역·구조 5 공부 6 사정 7 (괄호선) 8 금액 9 비고 */
+ const bd=(c,o={})=>BF({l:c===0?'S':c===7?'N':'D',r:c===last?'S':c===6?'N':'D',t:o.t||'N',b:o.b||'N',fill:o.fill||''});
+ const row=(cells,o={})=>cells.map((t,c)=>t&&t.raw?t.raw:({t:Array.isArray(t)?t:String(t??'').split('\n'),bf:bd(c,o),cp:C9,va:o.va||'TOP',pp:{al:c>=5&&c<=8?'RIGHT':'CENTER',ls:150}}));
+ const head=[[{t:['일련','번호'],rs:2,bf:BF(BH)},{t:'소재지',rs:2,bf:BF(BH)},{t:'지 번',rs:2,bf:BF(BH)},{t:['지목 및','용   도'],rs:2,bf:BF(BH)},{t:['용도지역','및 구조'],rs:2,bf:BF(BH)},{t:'면  적  (㎡)',cs:3,bf:BF(BH)},{t:'감 정 평 가 액',bf:BF(BH)},{t:'비  고',rs:2,bf:BF(BH)}],
+  [{t:'공  부',bf:BF(BH)},{t:'사  정',cs:2,bf:BF(BH)},{t:'금액(원)',bf:BF(BH)}]];
  const parts=D.addrDong.split(/\s+/);
  const fa=fv('floorAreas').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)([\d,]+(\.\d+)?)\s*$/);return m?[m[1].trim(),m[2]]:[l,'']});
- const bldg=row(['',[...parts,...(fv('road')&&!D.multi?['','[도로명주소]',...fv('road').split(/\s+/)]:[])],D.jibunNo||'-',D.use,[...D.struct.split(/\s+(?=\()/),D.floorsTxt,'',...fa.map(a=>a[0])],['','','','',...fa.map(a=>a[1])],'','','']);
- const land=row(['1',parts[parts.length-1]||'',D.jibunNo||'-','대',fv('zone')||'-',fv('siteArea')?n2(fv('siteArea'),1):'-','','',''],{va:'CENTER'});
- const units=D.us.flatMap(u=>{const fr=String(u.land||'').match(/([\d.]+)\s*\/\s*([\d.]+)/);
-  return[row([u.sym,'','','',['(내)',[je(u.floor,'층'),je(u.ho,'호')].filter(Boolean).join(' ')],['',(+u.ex).toFixed(5)],['',(+u.ex).toFixed(5)],['',F(u.val)],['','비준가액','공용면적','포함']]),
-   row(['','','','',['1. 소유권','대지권'],fr?[fr[1],`${fr[2]} × ----`]:[String(u.land||'-')],fr?['',(+fr[1]).toFixed(4)]:[String(u.land||'-')],'',''])]});
+ const bldg=row(['',[...parts,...(fv('road')&&!D.multi?['','[도로명주소]',...fv('road').split(/\s+/)]:[])],D.jibunNo||'-',D.use,[...D.struct.split(/\s+(?=\()/),D.floorsTxt,'',...fa.map(a=>a[0])],['','','','',...fa.map(a=>a[1])],'','','','']);
+ const site=N(fv('siteArea'));
+ const land=row(['1',parts[parts.length-1]||'',D.jibunNo||'-','대',fv('zone')||'-',site?n2(site,1):'-','','','',''],{va:'CENTER'});
+ const units=D.us.flatMap(u=>{
+  /* 대지권: 「a/b」면 그대로, 숫자만 있으면 건물 개요의 대지면적을 전체 대지로 봄 */
+  const fr=String(u.land||'').match(/([\d.,]+)\s*\/\s*([\d.,]+)/),share=fr?N(fr[1]):N(u.land),tot=fr?N(fr[2]):site;
+  const BR={raw:{t:'',rs:2,bf:BF({l:'N',t:'S',r:'S',b:'S'}),cp:C9}};
+  const amt={raw:{t:F(u.val),rs:2,bf:bd(8),cp:C9,va:'TOP',pp:{al:'RIGHT',ls:150}}};
+  const note={raw:{t:['비준가액','공용면적','포함'],rs:3,bf:bd(9),cp:C9,va:'TOP',pp:{al:'CENTER',ls:150}}};
+  const lab=[je(u.floor,'층'),je(u.ho,'호')].filter(Boolean).join(' ');
+  const shareTxt=share?share.toFixed(4):'-',totTxt=tot?String(+tot.toFixed(4)):'';
+  return[row([u.sym,'','','','(내)','','','','','']),
+   row(['','','','',lab,(+u.ex).toFixed(5),(+u.ex).toFixed(5),BR,amt,note]),
+   row(['','','','',['1. 소유권','---------'],tot?[shareTxt,`${totTxt} ×----`]:[shareTxt],tot?['',shareTxt]:[shareTxt]]),
+   row(['','','','','대지권',tot?n2(tot,1):'','','',''])];
+ });
  const tb=c=>bd(c,{t:'S',b:'S',fill:BLUE});
- const total=[{t:'',bf:tb(0)},{t:'합   계',bf:tb(1),cp:{s:9,b:1}},...[2,3,4,5,6].map(c=>({t:'',bf:tb(c)})),{t:`₩   ${F(R.tot)}`,bf:tb(7),cp:{s:9,b:1},pp:{al:'RIGHT',ls:130}},{t:'',bf:tb(8)}];
- const end=row(['','','','','<이','하','여','백>',''],{b:'S',va:'CENTER'});
- return[pageTitle('(구분건물)감정평가명세표',{nx:900}),TBL([0.6,0.9,0.9,0.9,1.3,0.95,0.75,1.3,0.8],[...head,bldg,land,...units,total,end],{cp:C9,h:1800})];
+ const total=[{t:'',bf:tb(0)},{t:'합   계',bf:tb(1),cp:{s:9,b:1}},...[2,3,4,5,6,7].map(c=>({t:'',bf:tb(c)})),{t:`₩   ${F(R.tot)}`,bf:tb(8),cp:{s:9,b:1},pp:{al:'RIGHT',ls:150}},{t:'',bf:tb(9)}];
+ const end=row(['','','','','<이','하','여','백>','',''],{b:'S',va:'CENTER'});
+ return[pageTitle('(구분건물)감정평가명세표',{nx:900}),TBL([0.55,0.9,0.85,0.85,1.3,0.95,0.8,0.12,1.3,0.75],[...head,bldg,land,...units,total,end],{cp:C9,h:1800})];
 }
 function pgYohang(D){
  const env=fv('env')||`본건은 ${D.addrDong} 소재 ${fv('loc')?fv('loc')+' 인근에':''} 위치하며, 주위는 아파트단지, 근린생활시설 등이 소재하는 주거지대로서 주위환경은 보통임.`.replace(/\s+/g,' ');
  const tr=fv('traffic')||'본건까지 차량 접근이 가능하며, 인근에 버스정류장 등이 소재하는 등 대중교통 여건은 보통임.';
  const st=[`${D.struct} ${D.floorsTxt} 건물 내 ${[je(D.u0.floor,'층'),je(D.u0.ho,'호')].filter(Boolean).join(' ')}${D.us.length>1?` 외 ${D.us.length-1}개호`:''}로서,`,...(fv('bldNote')?fv('bldNote').split('\n'):[])];
  const lu=`기호(1)(${(D.addrDong.split(/\s+/).pop()||'')} ${D.jibunNo})\n${D.lu||fv('zone')||'-'}`;
- const K=t=>({t,cp:{s:10.5,b:1},pp:{al:'LEFT',pv:500,ls:150}}),V=t=>String(t).split('\n').map(x=>({t:x,cp:C10,pp:{al:'JUSTIFY',ls:160}}));
+ const K=t=>({t,cp:{s:10.5,b:1},pp:{al:'LEFT',pv:800,ls:170}}),V=t=>String(t).split('\n').map(x=>({t:x,cp:C10,pp:{al:'JUSTIFY',ls:185}}));
  const content=[K('1. 위치 및 주위환경'),...V(env),K('2. 교 통 상 황'),...V(tr),K('3. 건물의 구조'),...V(st.join('\n')),K('4. 이 용 상 태'),...V(fv('useState')||`본건은 공부상 ${D.use}임.`),
   K('5. 냉난방설비 등 주요설비 및 기타설비'),...V(fv('facility')||'기본적인 위생 및 급·배수설비, 난방설비 등이 갖추어져 있음.'),K('6. 토지이용계획 및 공법상제한사항'),...V(lu),
   K('7. 공부와의 차이'),...V(fv('diff')||'없 음.'),K('8. 임 대 관 계'),...V(fv('lease')||'-'),K('9. 기타 참고사항'),...V(fv('etcRef')||'-')];
@@ -956,12 +1065,51 @@ function pgPhotos(D){
  }
  return out;
 }
-const PAGES={cv:['표지',pgCover],cf:['확약서',pgConfirm],bk:['괄호감정표',pgSheet],op:['의견서',pgOpinion],sp:['명세표',pgSpec],yh:['요항표',pgYohang],map:['위치도',D=>{const b=pgMap(D,'near');b[0].brk=1;return[...pgMap(D,'wide'),...b]}],ph:['사진첨부용지',pgPhotos]};
+function ymd(v){const w=String(v||'').replace(/\D/g,'');return w.length>=8?`${w.slice(0,4)}. ${+w.slice(4,6)}. ${+w.slice(6,8)}.`:'      .     .     .'}
+function sealLines(D){const c={s:12},pp={al:'CENTER'};return[P(ymd(D.write),{cp:c,pp:{al:'CENTER',pv:3400,nx:2600}}),P(D.firm,{cp:{s:17},pp:{...pp,nx:300}}),P(`대표      ${spaced(D.rep)}      (인)`,{cp:{s:15},pp:{...pp,nx:600}}),
+ D.firmAddr&&P(D.firmAddr,{cp:{s:10},pp:{...pp,nx:80}}),(D.tel||D.fax)&&P(`${D.tel?'TEL. '+D.tel:''}      ${D.fax?'FAX. '+D.fax:''}`.trim(),{cp:{s:10},pp})]}
+function pgReply(D){
+ const R=D.R,lab=t=>({t,bf:box(BLUE),cp:C11}),val=(t,m)=>({t,cp:C11,pp:{al:'LEFT',l:300},...m});
+ const amt=`금 ${korAmt(R.tot)}원整 (₩${F(R.tot)})`,b=t=>P(t,{cp:{s:12},pp:{al:'JUSTIFY',ls:200,nx:500}});
+ return[pageTitle('감정평가 결과 회보',{s:20,nx:2200}),
+  P(`수    신 :  ${D.client} 귀하`,{cp:{s:12},pp:{al:'LEFT',nx:250}}),
+  P(`제    목 :  감정평가 결과 회보 (${D.no})`,{cp:{s:12},pp:{al:'LEFT',nx:1300}}),
+  b(`1. 귀하의 무궁한 발전을 기원합니다.`),
+  b(`2. 귀하께서 의뢰하신 아래 물건에 대하여 감정평가를 완료하였기에 그 결과를 다음과 같이 회보합니다.`),
+  TBL([1,3.2],[[lab('건    명'),val(D.title)],[lab('평가 목적'),val(D.purpose)],[lab('제 출 처'),val(D.submit)],[lab('기준 시점'),val(ddate(D.base))],[lab('감정평가액'),val(amt,{bf:box(YEL)})]],{h:1900,nx:1200}),
+  b(`3. 첨부한 감정평가서는 의뢰 목적 외에 사용하거나 타인이 사용할 수 없으며, 감정평가 내용에 대하여 문의사항이 있으시면 담당 감정평가사(${D.appraiser||'○○○'}, ${D.tel||'☎'})에게 연락 주시기 바랍니다.`),
+  P(`첨    부 :  ${fv('repAttach')||'감정평가서 1부, 청구서 1부.  끝.'}`,{cp:{s:12},pp:{al:'LEFT',pv:600}}),
+  ...sealLines(D)];
+}
+function pgBill(D){
+ const R=D.R,fe=feeCalc(R),vat=fv('feeVat').startsWith('10')?Math.round(fe.bill*0.1):0,total=fe.bill+vat;
+ const lab=t=>({t,bf:box(BLUE),cp:C11}),val=(t,m)=>({t,cp:C11,pp:{al:'LEFT',l:300},...m}),num=(t,m)=>({t,cp:C11,pp:{al:'RIGHT',r:400},...m});
+ const rows=[[lab('구    분'),lab('금    액 (원)'),lab('비    고')],
+  [lab('감정평가 수수료'),num(F(fe.fee)),val(fv('feeMode')==='직접입력'?'직접 산정':fv('feeRate'))],
+  [lab('특별용역비'),num(F(fe.sp)),val('')],
+  [lab('기납부 착수금'),num(fe.paid?'△ '+F(fe.paid):'0'),val('차감')],
+  ...(vat?[[lab('부가가치세'),num(F(vat)),val('10%')]]:[]),
+  [lab('청 구 금 액'),num(F(total),{bf:box(YEL),cp:{s:12,b:1}}),val(vat?'부가세 포함':'')]];
+ return[pageTitle('감정평가 수수료 청구서',{s:20,nx:2200}),
+  P(`${D.client} 귀하`,{cp:{s:13},pp:{al:'LEFT',nx:900}}),
+  TBL([1,3.2],[[lab('접수 번호'),val(D.no)],[lab('건    명'),val(D.title)],[lab('의 뢰 일'),val(ddate(D.req)||'-')],[lab('감정평가액'),val(`₩${F(R.tot)}`)]],{h:1900,nx:900}),
+  TBL([1.3,1.5,1.2],rows,{h:1900,nx:500}),
+  P(`청구 금액 :  금 ${korAmt(total)}원整 (₩${F(total)})`,{cp:{s:13,b:1},pp:{al:'CENTER',pv:500,nx:900}}),
+  P('위 금액을 감정평가 수수료로 청구하오니 아래 계좌로 입금하여 주시기 바랍니다.',{cp:{s:12},pp:{al:'JUSTIFY',ls:200,nx:600}}),
+  TBL([1,3.2],[[lab('입금 은행'),val(D.bank||'')],[lab('계좌 번호'),val(D.acct||'')],[lab('예 금 주'),val(D.holder||D.firm)],...(D.bizNo?[[lab('사업자번호'),val(D.bizNo)]]:[])],{h:1800,nx:300}),
+  ...sealLines(D)];
+}
+const PAGES={cv:['표지',pgCover],cf:['확약서',pgConfirm],bk:['괄호감정표',pgSheet],op:['의견서',pgOpinion],sp:['명세표',pgSpec],yh:['요항표',pgYohang],map:['위치도',D=>{const b=pgMap(D,'near');b[0].brk=1;return[...pgMap(D,'wide'),...b]}],ph:['사진첨부용지',pgPhotos],rep:['회보서',pgReply],bill:['청구서',pgBill]};
 
 /* ---------- edits made in the preview ---------- */
 function walk(blocks,fn,pre=''){blocks.forEach((b,i)=>{const p=pre+i;if(b.k==='tbl')b.cells.forEach((c,ci)=>walk(c.blocks,fn,`${p}.${ci}.`));else fn(b,p)})}
+function keepGroups(blocks){
+ let g=[];const flush=()=>{g.slice(0,-1).forEach(b=>{b.pp=PP({...RG.pp[b.pp],kn:1})});g=[]};
+ blocks.forEach(b=>{if(b.hd!=null||b.brk)flush();g.push(b)});flush();
+}
 function build(doc,D){
  const blocks=[PAGES[doc][1](D)].flat(Infinity).filter(Boolean);
+ if(doc==='op')keepGroups(blocks);
  const E=(S.edits||{})[doc]||{};
  walk(blocks,(b,p)=>{if(b.k!=='p'||b.cap!=null)return;b.o=b.t;const e=E[p];if(e&&e.o===b.t){b.t=e.t;b.ed=1}});
  return blocks;
@@ -996,6 +1144,7 @@ async function runHwp(keys,label){
 }
 $('hwpAll').onclick=()=>{const k=['cv'];if($('incCf').checked)k.push('cf');k.push('bk','op','sp','yh');if($('incImg').checked)k.push('map','ph');runHwp(k,'감정평가서')};
 Q('#dlEach [data-dl]').forEach(b=>b.onclick=()=>runHwp([b.dataset.dl],PAGES[b.dataset.dl][0]));
+Q('[data-dl2]').forEach(b=>b.onclick=()=>{const k=b.dataset.dl2.split(',');runHwp(k,k.map(x=>PAGES[x][0]).join('_'))});
 
 /* ---------- editable page preview ---------- */
 const px=v=>(v/75).toFixed(1)+'px';
@@ -1004,9 +1153,9 @@ const cssP=id=>{const p=RG.pp[id];return `text-align:${AL[p.al]};padding-left:${
 const cssC=id=>{const c=RG.cp[id];return `font-size:${(c.s*1.333).toFixed(1)}px;font-weight:${c.b?700:400};${c.u?'text-decoration:underline;':''}letter-spacing:${c.sp/100}em;color:${c.c};${c.f==='m'?'font-family:"Noto Serif KR","Batang",serif;':''}`};
 function hBlock(b,p){
  if(b.k==='p')return `<p class="hp${b.ed?' ed':''}" style="${cssP(b.pp)};${cssC(b.cp)}" contenteditable="plaintext-only" spellcheck="false" data-path="${p}"${b.cap!=null?` data-pcap="${b.cap}"`:''} data-o="${esc(b.o??b.t)}">${esc(b.t)}</p>`;
- if(b.k==='pic')return `<div style="${cssP(b.pp)}"><div class="hpic${b.img?'':' empty'}" tabindex="0" data-slot="${b.slot||''}" style="width:${px(b.w)};height:${px(b.h)}" title="클릭해 사진 고르기 · Ctrl+V로 붙여넣기 · 파일 끌어놓기">${b.img?`<img src="${b.img.url}" alt=""><button class="hdel" data-delslot="${b.slot}" aria-label="사진 빼기">×</button>${String(b.slot).startsWith('photo:')?`<select class="capsel" data-capsel="${b.slot.split(':')[1]}" aria-label="사진 제목 고르기"><option value="">사진 제목 고르기 ▾</option>${CAPLIST.map(c=>`<option>${c}</option>`).join('')}</select>`:''}`:`<span>클릭해 사진 고르기<br>또는 Ctrl+V로 붙여넣기</span>`}</div></div>`;
+ if(b.k==='pic')return `<div style="${cssP(b.pp)}"><div class="hpic${b.img?'':' empty'}" tabindex="0" data-slot="${b.slot||''}" style="width:${px(b.w)};height:${px(b.h)}" title="클릭해 사진 고르기 · Ctrl+V로 붙여넣기 · 파일 끌어놓기">${b.img?`<img src="${b.img.url}" alt="" draggable="${String(b.slot).startsWith('photo:')?'true':'false'}" data-dslot="${b.slot}"><button class="hdel" data-delslot="${b.slot}" aria-label="사진 빼기">×</button>${String(b.slot).startsWith('photo:')?`<select class="capsel" data-capsel="${b.slot.split(':')[1]}" aria-label="사진 제목 고르기"><option value="">사진 제목 고르기 ▾</option>${CAPLIST.map(c=>`<option>${c}</option>`).join('')}</select>`:''}`:`<span>클릭해 사진 고르기<br>또는 Ctrl+V로 붙여넣기</span>`}</div></div>`;
  const pp=RG.pp[b.pp];let h=`<div class="ht" style="margin:${px(pp.pv)} 0 ${px(pp.nx)};width:${px(b.W)};${pp.al==='CENTER'?'margin-left:auto;margin-right:auto':`margin-left:${px(pp.l)}`}"><table><colgroup>${b.ws.map(w=>`<col style="width:${px(w)}">`).join('')}</colgroup>`;
- for(let r=0;r<b.nr;r++){h+=`<tr style="height:${px(b.H[r])}">`;b.cells.forEach((c,ci)=>{if(c.r!==r)return;const f=RG.bf[c.bf-1]||{},m=c.m||[425,425,141,141];
+ for(let r=0;r<b.nr;r++){h+=`<tr style="height:${px(b.H[r])}">`;b.cells.forEach((c,ci)=>{if(c.r!==r)return;const f=RG.bf[c.bf-1]||{},m=c.m||[425,425,280,280];
   h+=`<td${c.cs>1?` colspan="${c.cs}"`:''}${c.rs>1?` rowspan="${c.rs}"`:''} style="border-left:${BD[f.l||'N']};border-right:${BD[f.r||'N']};border-top:${BD[f.t||'N']};border-bottom:${BD[f.b||'N']};${f.fill?`background:${f.fill};`:''}vertical-align:${c.va==='TOP'?'top':'middle'};padding:${px(m[2])} ${px(m[1])} ${px(m[3])} ${px(m[0])}">${c.blocks.map((x,j)=>hBlock(x,`${p}.${ci}.${j}`)).join('')}</td>`});h+='</tr>'}
  return h+'</table></div>';
 }
@@ -1022,6 +1171,10 @@ function renderPreview(){
 function fitPreview(){const box=$('pvBox'),z=box&&box.querySelector('.pvz');if(z)z.style.zoom=Math.max(0.42,Math.min(1,(box.clientWidth-24)/794))}
 new ResizeObserver(fitPreview).observe($('pvBox'));
 $('pvBox').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('hp'))e.preventDefault()});
+/* clicking into a sentence selects the whole sentence once, so it can be retyped in one go */
+const selAll=el=>{const r=document.createRange();r.selectNodeContents(el);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)};
+$('pvBox').addEventListener('focusin',e=>{const el=e.target;if(!el.classList||!el.classList.contains('hp'))return;el._fresh=true;setTimeout(()=>{if(document.activeElement===el)selAll(el)},0)});
+$('pvBox').addEventListener('mouseup',e=>{const el=e.target.closest&&e.target.closest('.hp');if(el&&el._fresh){el._fresh=false;if(getSelection().isCollapsed)selAll(el)}});
 $('pvBox').addEventListener('input',e=>{const el=e.target.closest('.hp');if(!el)return;const t=el.innerText.replace(/\n/g,' ');
  if(el.dataset.pcap!=null){const i=+el.dataset.pcap;if(IMG.photos[i]){IMG.photos[i].cap=t;const inp=document.querySelector(`#photoList [data-cap="${i}"]`);if(inp)inp.value=t}return}
  const d=S.doc;S.edits=S.edits||{};S.edits[d]=S.edits[d]||{};
@@ -1035,8 +1188,12 @@ $('pvBox').addEventListener('change',e=>{const i=e.target.dataset.capsel;if(i==n
 $('pvBox').addEventListener('click',e=>{if(e.target.closest('select'))return;const d=e.target.closest('[data-delslot]');if(d){e.stopPropagation();clearSlot(d.dataset.delslot);return}
  const s=e.target.closest('.hpic');if(s&&s.dataset.slot){pickSlot=s.dataset.slot;$('imgIn').click()}});
 $('pvBox').addEventListener('paste',async e=>{const s=e.target.closest&&e.target.closest('.hpic');if(!s)return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(!it)return;e.preventDefault();setSlot(s.dataset.slot,await toImg(it.getAsFile()))});
-$('pvBox').addEventListener('dragover',e=>{if(e.target.closest('.hpic'))e.preventDefault()});
-$('pvBox').addEventListener('drop',async e=>{const s=e.target.closest('.hpic');if(!s)return;e.preventDefault();const fl=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));if(!fl.length)return;
+let pvDrag=null;
+$('pvBox').addEventListener('dragstart',e=>{const im=e.target.closest&&e.target.closest('[data-dslot]');if(!im||!im.dataset.dslot.startsWith('photo:'))return;pvDrag=+im.dataset.dslot.split(':')[1];e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',im.dataset.dslot)}catch(x){}});
+$('pvBox').addEventListener('dragend',()=>{pvDrag=null;Q('#pvBox .hpic').forEach(h=>h.classList.remove('dropto'))});
+$('pvBox').addEventListener('dragover',e=>{const h=e.target.closest('.hpic');if(h){e.preventDefault();Q('#pvBox .hpic').forEach(x=>x.classList.remove('dropto'));h.classList.add('dropto')}});
+$('pvBox').addEventListener('drop',async e=>{const s=e.target.closest('.hpic');if(!s)return;e.preventDefault();const fl=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));
+ if(!fl.length){if(pvDrag!=null&&s.dataset.slot.startsWith('photo:'))movePhoto(pvDrag,+s.dataset.slot.split(':')[1]);pvDrag=null;return}
  if(s.dataset.slot.startsWith('photo:')&&fl.length>1){const n=+s.dataset.slot.split(':')[1];for(let k=0;k<fl.length;k++)setSlot('photo:'+(n+k),await toImg(fl[k]),true);drawImgs()}else setSlot(s.dataset.slot,await toImg(fl[0]))});
 
 /* ===== 위치도 · 사진 ===== */
@@ -1055,7 +1212,7 @@ async function toImg(file){
 function drawImgs(){
  ['wide','near'].forEach(k=>{$('ph_'+k).innerHTML=IMG[k]?`<img src="${IMG[k].url}" alt="${k==='wide'?'광역':'상세'} 위치도">`:'클릭 후 Ctrl+V'});
  if(S.step===4)setTimeout(renderPreview,0);
- $('photoList').innerHTML=IMG.photos.map((p,i)=>`<div class="pc"><img src="${p.url}" alt="사진 ${i+1}"><input data-cap="${i}" list="capList" value="${esc(p.cap)}" placeholder="사진 제목 (목록에서 고르거나 입력)"><div class="bar"><button class="b s sm" data-mv="${i}" data-d="-1" aria-label="앞으로">◀</button><button class="b s sm" data-mv="${i}" data-d="1" aria-label="뒤로">▶</button><span class="sp"></span><button class="x" data-rmp="${i}" aria-label="삭제">×</button></div></div>`).join('');
+ $('photoList').innerHTML=IMG.photos.map((p,i)=>`<div class="pc" draggable="true" data-dragi="${i}"><img src="${p.url}" alt="사진 ${i+1}" draggable="false"><input data-cap="${i}" list="capList" value="${esc(p.cap)}" placeholder="사진 제목 (목록에서 고르거나 입력)"><div class="bar"><button class="b s sm" data-mv="${i}" data-d="-1" aria-label="앞으로">◀</button><button class="b s sm" data-mv="${i}" data-d="1" aria-label="뒤로">▶</button><span class="sp"></span><button class="x" data-rmp="${i}" aria-label="삭제">×</button></div></div>`).join('');
 }
 let pickSlot=null;
 $('imgCard').addEventListener('click',e=>{const t=e.target;
@@ -1064,6 +1221,18 @@ $('imgCard').addEventListener('click',e=>{const t=e.target;
  else if(t.dataset.rmp!=null){IMG.photos.splice(+t.dataset.rmp,1);drawImgs()}
  else if(t.dataset.mv!=null){const i=+t.dataset.mv,j=i+(+t.dataset.d);if(j<0||j>=IMG.photos.length)return;[IMG.photos[i],IMG.photos[j]]=[IMG.photos[j],IMG.photos[i]];drawImgs()}});
 $('photoList').addEventListener('input',e=>{const i=e.target.dataset.cap;if(i!=null)IMG.photos[+i].cap=e.target.value});
+$('photoList').addEventListener('focusin',e=>{if(e.target.dataset.cap!=null)setTimeout(()=>e.target.select(),0)});
+/* drag & drop: files onto the photo area / drag cards to reorder */
+function movePhoto(from,to){if(from===to||from<0||from>=IMG.photos.length)return;const [p]=IMG.photos.splice(from,1);IMG.photos.splice(Math.min(to,IMG.photos.length),0,p);drawImgs()}
+let dragFrom=null;
+$('photoList').addEventListener('dragstart',e=>{const c=e.target.closest('[data-dragi]');if(!c)return;dragFrom=+c.dataset.dragi;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain','photo:'+dragFrom)}catch(x){}c.classList.add('dragging')});
+$('photoList').addEventListener('dragend',()=>{dragFrom=null;Q('#photoList .pc').forEach(c=>c.classList.remove('dragging','dropto'))});
+$('photoList').addEventListener('dragover',e=>{e.preventDefault();Q('#photoList .pc').forEach(c=>c.classList.remove('dropto'));const c=e.target.closest('[data-dragi]');if(c)c.classList.add('dropto')});
+$('photoList').addEventListener('drop',async e=>{e.preventDefault();const c=e.target.closest('[data-dragi]'),to=c?+c.dataset.dragi:IMG.photos.length;
+ const fl=[...(e.dataTransfer.files||[])].filter(f=>f.type.startsWith('image/'));
+ if(fl.length){const at=c?to:IMG.photos.length,news=[];for(const f of fl){const im=await toImg(f);news.push(im)}IMG.photos.splice(at,0,...news);IMG.photos.forEach((p,k)=>{if(p.cap==null||p.cap==='')p.cap=CAPS[k]||''});drawImgs();return}
+ if(dragFrom!=null)movePhoto(dragFrom,to);dragFrom=null});
+Q('#imgCard [data-slot]').forEach(sl=>{sl.addEventListener('dragover',e=>e.preventDefault());sl.addEventListener('drop',async e=>{e.preventDefault();const f=[...(e.dataTransfer.files||[])].find(f=>f.type.startsWith('image/'));if(f){IMG[sl.dataset.slot]=await toImg(f);drawImgs()}})});
 $('imgIn').onchange=async()=>{const f=$('imgIn').files[0];$('imgIn').value='';if(f&&pickSlot)setSlot(pickSlot,await toImg(f))};
 function setSlot(slot,img,noDraw){if(!slot)return;if(slot==='wide'||slot==='near')IMG[slot]=img;else{const n=+slot.split(':')[1];if(n<IMG.photos.length){img.cap=IMG.photos[n].cap;IMG.photos[n]=img}else{img.cap=CAPS[IMG.photos.length]||'';IMG.photos.push(img)}}if(!noDraw)drawImgs()}
 function clearSlot(slot){if(slot==='wide'||slot==='near')IMG[slot]=null;else IMG.photos.splice(+slot.split(':')[1],1);drawImgs()}
