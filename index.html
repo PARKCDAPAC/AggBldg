@@ -214,6 +214,14 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <div class="bar" style="margin-top:8px"><button class="b" id="vwGo">조회</button><span class="hint" id="vwMsg" style="margin:0"></span></div>
    <ul class="pl" id="vwList"></ul>
    <div class="kp" id="vwInfo" style="margin-top:8px" hidden></div>
+   <h3 style="margin:16px 0 4px;font-size:15px">건축물대장 불러오기 (공공데이터포털)</h3>
+   <div class="hint">위에서 주소를 고른 뒤 누르면 표제부·총괄표제부·전유공용면적을 받아 건물명·주용도·구조·사용승인일·층수·연면적·대지면적·세대수, 동·호를 적었으면 전유·공용면적까지 빈 칸에 채웁니다.</div>
+   <div class="fg">
+    <label>공공데이터포털 인증키 (일반 인증키)</label><input type="password" id="bdKey" placeholder="data.go.kr → 마이페이지 → 개발계정 → 일반 인증키(Decoding)" autocomplete="off" spellcheck="false">
+    <label>중계 주소 (필요할 때만)</label><input id="bdRelay" placeholder="https://○○.workers.dev  (바로 연결이 막히면 넣기)" spellcheck="false">
+   </div>
+   <div class="bar" style="margin-top:8px"><button class="b" id="bdGo">건축물대장 불러오기</button><span class="hint" id="bdMsg" style="margin:0"></span></div>
+   <div class="kp" id="bdInfo" style="margin-top:8px" hidden></div>
    <div class="hint" style="margin:8px 0 0">인증키는 이 브라우저에만 저장됩니다. 키를 받을 때 서비스 URL을 https://parkcdapac.github.io 로 등록해야 사이트에서 작동합니다(Claude 미리보기에서는 막혀 있음).</div>
   </div>
   <div class="card"><h2>대상물건 정보</h2>
@@ -701,6 +709,56 @@ $('ex').onclick=()=>{blank();
 
 /* PDF upload + auto recognition (Anthropic API, called from this browser) */
 const KK='exactc_apikey';let pdfs=[];
+/* ---------- 건축물대장 (공공데이터포털 건축HUB) ---------- */
+const BK='exactc_bdkey',BR='exactc_bdrelay';
+try{$('bdKey').value=localStorage.getItem(BK)||'';$('bdRelay').value=localStorage.getItem(BR)||''}catch(e){}
+$('bdKey').addEventListener('input',()=>{try{localStorage.setItem(BK,$('bdKey').value.trim())}catch(e){}});
+$('bdRelay').addEventListener('input',()=>{try{localStorage.setItem(BR,$('bdRelay').value.trim())}catch(e){}});
+async function bdCall(op,params){
+ const k=$('bdKey').value.trim();const q=new URLSearchParams({...params,_type:'json',numOfRows:'1000',pageNo:'1'});
+ const url=`https://apis.data.go.kr/1613000/BldRgstHubService/${op}?serviceKey=${encodeURIComponent(k)}&${q}`;
+ const relay=$('bdRelay').value.trim().replace(/\/+$/,'');
+ const r=await fetch(relay?`${relay}/?url=${encodeURIComponent(url)}`:url);const t=await r.text();
+ let d;try{d=JSON.parse(t)}catch(e){const m=t.match(/<returnAuthMsg>([^<]+)|<resultMsg>([^<]+)/);throw new Error(m?(m[1]||m[2]):'응답 형식 오류')}
+ const h=d.response&&d.response.header;if(h&&h.resultCode&&h.resultCode!=='00'&&h.resultCode!=='0')throw new Error(h.resultMsg||h.resultCode);
+ let it=d.response&&d.response.body&&d.response.body.items;it=it&&it.item;return Array.isArray(it)?it:it?[it]:[]}
+const nTxt=v=>{const x=Number(v);return x?x.toLocaleString('ko-KR',{maximumFractionDigits:4}):''};
+const ymdDot=v=>{const w=String(v||'').replace(/\D/g,'');return w.length===8?`${w.slice(0,4)}.${w.slice(4,6)}.${w.slice(6)}`:''};
+$('bdGo').onclick=async()=>{
+ if(!$('bdKey').value.trim()){$('bdMsg').textContent='공공데이터포털 인증키를 먼저 넣어 주세요.';return}
+ if(!vwPnu){$('bdMsg').textContent='위 브이월드 조회에서 주소를 먼저 골라 주세요.';return}
+ const P={sigunguCd:vwPnu.slice(0,5),bjdongCd:vwPnu.slice(5,10),platGbCd:vwPnu[10]==='2'?'1':'0',bun:vwPnu.slice(11,15),ji:vwPnu.slice(15,19)};
+ $('bdMsg').textContent='건축물대장을 불러오는 중…';const got=[],info=[];
+ try{
+  const [ti,re]=await Promise.all([bdCall('getBrTitleInfo',P),bdCall('getBrRecapTitleInfo',P).catch(()=>[])]);
+  if(!ti.length&&!re.length){$('bdMsg').textContent='이 지번에 등록된 건축물대장이 없습니다.';return}
+  const dongIn=(fv('dong')||'').replace(/\s/g,'');
+  const main=ti.find(t=>dongIn&&String(t.dongNm||'').replace(/\s/g,'')===dongIn)||ti.find(t=>/주건축물/.test(t.mainAtchGbCdNm||''))||ti[0]||{};
+  const rc=re[0]||{},f=(k,v,lab)=>{if(v&&setIfEmpty(k,String(v)))got.push(lab)};
+  f(S.mode==='multi'?'bname2':'bname',(main.bldNm||rc.bldNm||'').trim(),'건물명');
+  f('useT',main.mainPurpsCdNm,'주용도');f('struct',main.strctCdNm,'주구조');
+  f('structReg',[main.strctCdNm,main.roofCdNm].filter(Boolean).join(' '),'구조(등기)');
+  f('approve',ymdDot(main.useAprDay),'사용승인일');
+  if(main.grndFlrCnt)f('floors',`${main.grndFlrCnt}/${main.ugrndFlrCnt||0}`,'층수');
+  f('gfa',nTxt(rc.totArea||main.totArea),'연면적');f('siteArea',nTxt(rc.platArea||main.platArea),'대지면적');
+  const dongs=ti.filter(t=>/주건축물/.test(t.mainAtchGbCdNm||'')).length||ti.length,hh=Number(rc.hhldCnt||0)||ti.reduce((a,t)=>a+Number(t.hhldCnt||0),0);
+  f('scale',`${dongs}개동${hh?` / ${hh.toLocaleString('ko-KR')}세대`:''}`,'단지규모');
+  info.push(['건물',[main.bldNm,main.dongNm].filter(Boolean).join(' ')||'-'],['주용도',main.mainPurpsCdNm||'-'],['구조',main.strctCdNm||'-'],['층수',`지상 ${main.grndFlrCnt||'-'} / 지하 ${main.ugrndFlrCnt||0}`],['사용승인일',ymdDot(main.useAprDay)||'-']);
+  const ho=(fv('ho')||'').replace(/\s/g,'');
+  if(ho&&S.mode!=='multi'){
+   const ex=await bdCall('getBrExposPubuseAreaInfo',{...P,...(main.dongNm?{dongNm:main.dongNm}:{}),hoNm:ho}).catch(()=>[]);
+   const mine=ex.filter(x=>String(x.hoNm||'').replace(/\s/g,'')===ho&&(!dongIn||String(x.dongNm||'').replace(/\s/g,'')===dongIn||!x.dongNm));
+   const sum=g=>mine.filter(x=>(x.exposPubuseGbCdNm||'').includes(g)).reduce((a,x)=>a+Number(x.area||0),0);
+   const e=sum('전유'),c=sum('공용');
+   if(e){f('exArea',String(+e.toFixed(4)),'전유면적');info.push(['전유면적',`${+e.toFixed(4)}㎡`])}
+   if(c){f('coArea',String(+c.toFixed(4)),'공용면적');info.push(['공용면적',`${+c.toFixed(4)}㎡`])}
+   const u=mine.find(x=>(x.exposPubuseGbCdNm||'').includes('전유'));if(u&&u.mainPurpsCdNm)f('useE',u.mainPurpsCdNm,'주용도(전유부)');
+  }
+  $('bdInfo').hidden=false;$('bdInfo').innerHTML=info.map(([k,v])=>`<div><span>${esc(k)}</span><b style="font-size:14px">${esc(v)}</b></div>`).join('');
+  $('bdMsg').textContent=got.length?`채웠습니다: ${got.join(', ')}.`:'빈 칸이 없어 채운 항목은 없습니다.';sync();
+ }catch(e){
+  $('bdMsg').textContent=e instanceof TypeError?'브라우저에서 공공데이터포털로 바로 연결이 막혔습니다. 「중계 주소」를 설정해야 합니다.':'불러오지 못했습니다: '+e.message+' (인증키·활용신청 승인 여부를 확인하세요)';
+ }};
 /* ---------- 브이월드 (JSONP, 서버 없이 호출) ---------- */
 const VK='exactc_vwkey';
 try{$('vwKey').value=localStorage.getItem(VK)||''}catch(e){}
@@ -715,7 +773,7 @@ function jsonp(base,params,ms=9000){return new Promise((ok,no)=>{const cb='__vw'
 const vwRes=d=>d&&d.response?d.response:d||{};
 function vwErr(r){const e=r.error||{};return e.text||e.code||r.status||'알 수 없는 오류'}
 const setIfEmpty=(k,v)=>{const e=document.querySelector(`[data-k="${k}"]`);if(e&&v&&!e.value.trim()){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return 1}return 0};
-let vwItems=[];
+let vwItems=[],vwPnu='';
 $('vwGo').onclick=async()=>{
  const key=$('vwKey').value.trim(),q=($('vwQ').value.trim()||fv('jibun')||fv('jibun2')).replace(/\s*외\s*\d+\s*필지/,'');
  if(!key){$('vwMsg').textContent='브이월드 인증키를 먼저 넣어 주세요.';return}
@@ -731,10 +789,11 @@ $('vwGo').onclick=async()=>{
  }catch(e){$('vwMsg').textContent='조회하지 못했습니다: '+e.message+' (인증키와 등록한 서비스 URL을 확인하세요)'}};
 $('vwList').addEventListener('click',e=>{const i=e.target.dataset.vw;if(i!=null)vwPick(+i)});
 async function vwPick(i){
- const it=vwItems[i];if(!it)return;const pnu=it.id,a=it.address||{},pt=it.point||{},got=[],info=[];
+ const it=vwItems[i];if(!it)return;const pnu=it.id,a=it.address||{},pt=it.point||{},got=[],info=[];vwPnu=pnu;
  $('vwMsg').textContent='토지정보를 불러오는 중…';
  if(setIfEmpty(S.mode==='multi'?'jibun2':'jibun',a.parcel))got.push('지번주소');
- if(a.road&&setIfEmpty('road',a.road))got.push('도로명주소');
+ const pre=(a.parcel||'').split(/\s+/).filter(w=>/(도|시|군|구)$/.test(w)&&!/동$/.test(w)),road=a.road&&!/^\S+(도|시)\s/.test(a.road)?[...pre.filter(w=>!a.road.includes(w)),a.road].join(' '):a.road;
+ if(road&&setIfEmpty('road',road))got.push('도로명주소');
  const yr=new Date().getFullYear();
  const tasks=[
   /* 연속지적도: 지번(지목), 공시지가 */
