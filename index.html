@@ -215,10 +215,10 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <ul class="pl" id="vwList"></ul>
    <div class="kp" id="vwInfo" style="margin-top:8px" hidden></div>
    <h3 style="margin:16px 0 4px;font-size:15px">건축물대장 불러오기 (공공데이터포털)</h3>
-   <div class="hint">위에서 주소를 고른 뒤 누르면 표제부·총괄표제부·전유공용면적을 받아 건물명·주용도·구조·사용승인일·층수·연면적·대지면적·세대수, 동·호를 적었으면 전유·공용면적까지 빈 칸에 채웁니다.</div>
+   <div class="hint">위에서 주소를 고른 뒤 누르면 표제부·총괄표제부·전유공용면적을 받아 건물명·주용도·구조·사용승인일·층수·연면적·대지면적·세대수, 동·호를 아래 「대상물건 정보」의 동·호 칸에 적어 두면 전유·공용면적까지 빈 칸에 채웁니다.</div>
    <div class="fg">
     <label>공공데이터포털 인증키 (일반 인증키)</label><input type="password" id="bdKey" placeholder="data.go.kr → 마이페이지 → 개발계정 → 일반 인증키(Decoding)" autocomplete="off" spellcheck="false">
-    <label>중계 주소 (필요할 때만)</label><input id="bdRelay" placeholder="https://○○.workers.dev  (바로 연결이 막히면 넣기)" spellcheck="false">
+    <label>중계 주소 (연결이 막혔을 때만 · 보통 비워 둠)</label><input id="bdRelay" placeholder="비워 두세요 · 막히면 https://○○.workers.dev" spellcheck="false">
    </div>
    <div class="bar" style="margin-top:8px"><button class="b" id="bdGo">건축물대장 불러오기</button><span class="hint" id="bdMsg" style="margin:0"></span></div>
    <div class="kp" id="bdInfo" style="margin-top:8px" hidden></div>
@@ -718,8 +718,9 @@ async function bdCall(op,params){
  const k=$('bdKey').value.trim();const q=new URLSearchParams({...params,_type:'json',numOfRows:'1000',pageNo:'1'});
  const url=`https://apis.data.go.kr/1613000/BldRgstHubService/${op}?serviceKey=${encodeURIComponent(k)}&${q}`;
  const relay=$('bdRelay').value.trim().replace(/\/+$/,'');
+ if(relay&&!/^https:\/\/[^\s]+\.[a-z]{2,}/i.test(relay))throw new Error('「중계 주소」 칸에는 https://로 시작하는 중계 서버 주소만 넣습니다. 동·호는 아래 「대상물건 정보」 칸에 적고, 중계 주소 칸은 비워 주세요.');
  const r=await fetch(relay?`${relay}/?url=${encodeURIComponent(url)}`:url);const t=await r.text();
- let d;try{d=JSON.parse(t)}catch(e){const m=t.match(/<returnAuthMsg>([^<]+)|<resultMsg>([^<]+)/);throw new Error(m?(m[1]||m[2]):'응답 형식 오류')}
+ let d;try{d=JSON.parse(t)}catch(e){const m=t.match(/<returnAuthMsg>([^<]+)|<resultMsg>([^<]+)|<errMsg>([^<]+)/);throw new Error(m?(m[1]||m[2]||m[3]):`응답 형식 오류 (HTTP ${r.status}) ${t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,80)}`)}
  const h=d.response&&d.response.header;if(h&&h.resultCode&&h.resultCode!=='00'&&h.resultCode!=='0')throw new Error(h.resultMsg||h.resultCode);
  let it=d.response&&d.response.body&&d.response.body.items;it=it&&it.item;return Array.isArray(it)?it:it?[it]:[]}
 const nTxt=v=>{const x=Number(v);return x?x.toLocaleString('ko-KR',{maximumFractionDigits:4}):''};
@@ -757,7 +758,7 @@ $('bdGo').onclick=async()=>{
   $('bdInfo').hidden=false;$('bdInfo').innerHTML=info.map(([k,v])=>`<div><span>${esc(k)}</span><b style="font-size:14px">${esc(v)}</b></div>`).join('');
   $('bdMsg').textContent=got.length?`채웠습니다: ${got.join(', ')}.`:'빈 칸이 없어 채운 항목은 없습니다.';sync();
  }catch(e){
-  $('bdMsg').textContent=e instanceof TypeError?'브라우저에서 공공데이터포털로 바로 연결이 막혔습니다. 「중계 주소」를 설정해야 합니다.':'불러오지 못했습니다: '+e.message+' (인증키·활용신청 승인 여부를 확인하세요)';
+  $('bdMsg').textContent=e instanceof TypeError?'브라우저에서 공공데이터포털로 바로 연결이 막혔습니다. 「중계 주소」를 설정해야 합니다.':'불러오지 못했습니다: '+e.message;
  }};
 /* ---------- 브이월드 (JSONP, 서버 없이 호출) ---------- */
 const VK='exactc_vwkey';
