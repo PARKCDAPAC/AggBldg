@@ -205,6 +205,17 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <div class="bar" style="margin-top:10px"><button class="b s sm" id="pdfDl">공부서류 PDF 내려받기 (한 파일로)</button><span class="hint" id="pdfKeep" style="margin:0">올린 PDF는 접수번호와 함께 이 브라우저에 보관되어, 저장된 건을 다시 열어도 내려받을 수 있습니다. 파일 이름을 누르면 그 파일만 받습니다.</span></div>
    <div class="hint" style="margin:8px 0 0">API 키는 이 브라우저에만 저장되고, PDF는 인식할 때 Anthropic API로만 전송됩니다.</div>
   </div>
+  <div class="card"><h2>주소로 토지정보 불러오기 (브이월드)</h2>
+   <div class="hint">지번주소를 넣고 조회하면 후보가 나옵니다. 하나를 고르면 지번주소·도로명주소·용도지역·대지면적·토지이용계획을 빈 칸에 채우고, 공시지가·지목·이용상황은 아래에 보여줍니다. 브이월드 인증키(무료)가 필요합니다.</div>
+   <div class="fg">
+    <label>브이월드 인증키</label><input type="password" id="vwKey" placeholder="vworld.kr → 오픈API → 인증키 발급" autocomplete="off" spellcheck="false">
+    <label>조회할 주소</label><input id="vwQ" placeholder="예: 서울특별시 ○○구 ○○동 123 (비우면 지번주소 칸 사용)">
+   </div>
+   <div class="bar" style="margin-top:8px"><button class="b" id="vwGo">조회</button><span class="hint" id="vwMsg" style="margin:0"></span></div>
+   <ul class="pl" id="vwList"></ul>
+   <div class="kp" id="vwInfo" style="margin-top:8px" hidden></div>
+   <div class="hint" style="margin:8px 0 0">인증키는 이 브라우저에만 저장됩니다. 키를 받을 때 서비스 URL을 https://parkcdapac.github.io 로 등록해야 사이트에서 작동합니다(Claude 미리보기에서는 막혀 있음).</div>
+  </div>
   <div class="card"><h2>대상물건 정보</h2>
    <div class="fg" id="unitSingle">
     <label>지번주소</label><input data-k="jibun" placeholder="서울특별시 ○○구 ○○동 123">
@@ -690,6 +701,62 @@ $('ex').onclick=()=>{blank();
 
 /* PDF upload + auto recognition (Anthropic API, called from this browser) */
 const KK='exactc_apikey';let pdfs=[];
+/* ---------- 브이월드 (JSONP, 서버 없이 호출) ---------- */
+const VK='exactc_vwkey';
+try{$('vwKey').value=localStorage.getItem(VK)||''}catch(e){}
+$('vwKey').addEventListener('input',()=>{try{localStorage.setItem(VK,$('vwKey').value.trim())}catch(e){}});
+let vwN=0;
+function jsonp(base,params,ms=9000){return new Promise((ok,no)=>{const cb='__vw'+(++vwN)+'_'+Date.now(),sc=document.createElement('script');
+ const q=new URLSearchParams({...params,key:$('vwKey').value.trim(),domain:location.origin,format:'json',errorformat:'json',callback:cb});
+ const done=()=>{clearTimeout(t);delete window[cb];sc.remove()};
+ const t=setTimeout(()=>{done();no(new Error('응답 없음'))},ms);
+ window[cb]=d=>{done();ok(d)};sc.onerror=()=>{done();no(new Error('연결 실패'))};
+ sc.src=base+'?'+q.toString();document.head.appendChild(sc)})}
+const vwRes=d=>d&&d.response?d.response:d||{};
+function vwErr(r){const e=r.error||{};return e.text||e.code||r.status||'알 수 없는 오류'}
+const setIfEmpty=(k,v)=>{const e=document.querySelector(`[data-k="${k}"]`);if(e&&v&&!e.value.trim()){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return 1}return 0};
+let vwItems=[];
+$('vwGo').onclick=async()=>{
+ const key=$('vwKey').value.trim(),q=($('vwQ').value.trim()||fv('jibun')||fv('jibun2')).replace(/\s*외\s*\d+\s*필지/,'');
+ if(!key){$('vwMsg').textContent='브이월드 인증키를 먼저 넣어 주세요.';return}
+ if(!q){$('vwMsg').textContent='조회할 주소를 넣어 주세요.';return}
+ $('vwMsg').textContent='조회 중…';$('vwList').innerHTML='';
+ try{const r=vwRes(await jsonp('https://api.vworld.kr/req/search',{service:'search',request:'search',version:'2.0',size:'10',page:'1',query:q,type:'address',category:'parcel'}));
+  if(r.status==='NOT_FOUND'){$('vwMsg').textContent='찾은 주소가 없습니다. 「○○동 123-4」처럼 동과 지번을 넣어 보세요.';return}
+  if(r.status!=='OK')throw new Error(vwErr(r));
+  vwItems=(r.result&&r.result.items)||[];
+  $('vwList').innerHTML=vwItems.map((it,i)=>`<li><span class="pdl" data-vw="${i}">${esc(it.address&&it.address.parcel||'')}${it.address&&it.address.road?' · '+esc(it.address.road):''}</span></li>`).join('');
+  $('vwMsg').textContent=vwItems.length===1?'불러오는 중…':`${vwItems.length}건을 찾았습니다. 맞는 주소를 누르세요.`;
+  if(vwItems.length===1)vwPick(0);
+ }catch(e){$('vwMsg').textContent='조회하지 못했습니다: '+e.message+' (인증키와 등록한 서비스 URL을 확인하세요)'}};
+$('vwList').addEventListener('click',e=>{const i=e.target.dataset.vw;if(i!=null)vwPick(+i)});
+async function vwPick(i){
+ const it=vwItems[i];if(!it)return;const pnu=it.id,a=it.address||{},pt=it.point||{},got=[],info=[];
+ $('vwMsg').textContent='토지정보를 불러오는 중…';
+ if(setIfEmpty(S.mode==='multi'?'jibun2':'jibun',a.parcel))got.push('지번주소');
+ if(a.road&&setIfEmpty('road',a.road))got.push('도로명주소');
+ const yr=new Date().getFullYear();
+ const tasks=[
+  /* 연속지적도: 지번(지목), 공시지가 */
+  jsonp('https://api.vworld.kr/req/data',{service:'data',request:'GetFeature',data:'LP_PA_CBND_BUBUN',attrFilter:'pnu:=:'+pnu,geometry:'false',size:'1'}).then(d=>{const r=vwRes(d),f=r.result&&r.result.featureCollection&&r.result.featureCollection.features||[];const p=f[0]&&f[0].properties;
+   if(p){if(p.jiga)info.push(['개별공시지가',`${F(N(p.jiga))}원/㎡${p.gosi_year?` (${p.gosi_year}.${p.gosi_month||'01'})`:''}`]);if(p.jibun)info.push(['지번(지목)',p.jibun])}}),
+  /* 용도지역 */
+  pt.x?jsonp('https://api.vworld.kr/req/data',{service:'data',request:'GetFeature',data:'LT_C_UQ111',geomFilter:`POINT(${pt.x} ${pt.y})`,geometry:'false',size:'5'}).then(d=>{const r=vwRes(d),f=r.result&&r.result.featureCollection&&r.result.featureCollection.features||[];const z=f.map(x=>x.properties&&x.properties.uname).filter(Boolean);
+   if(z.length){info.push(['용도지역',z.join(', ')]);if(setIfEmpty('zone',z[0]))got.push('용도지역')}}):null,
+  /* 토지특성: 면적·지목·이용상황 */
+  jsonp('https://api.vworld.kr/ned/data/getLandCharacteristics',{pnu,stdrYear:String(yr),numOfRows:'10',pageNo:'1'}).catch(()=>jsonp('https://api.vworld.kr/ned/data/getLandCharacteristics',{pnu,stdrYear:String(yr-1),numOfRows:'10',pageNo:'1'})).then(d=>{const L=d&&(d.landCharacteristicss||d.landCharacteristics);let f=L&&L.field;f=Array.isArray(f)?f[f.length-1]:f;
+   if(f){if(f.lndpclAr){info.push(['토지면적',`${f.lndpclAr}㎡`]);if(setIfEmpty('siteArea',Number(f.lndpclAr).toLocaleString('ko-KR',{maximumFractionDigits:2})))got.push('대지면적')}
+    if(f.lndcgrCodeNm)info.push(['지목',f.lndcgrCodeNm]);if(f.ladUseSittnNm)info.push(['이용상황',f.ladUseSittnNm]);if(f.roadSideCodeNm)info.push(['도로접면',f.roadSideCodeNm]);if(f.tpgrphFrmCodeNm)info.push(['형상',f.tpgrphFrmCodeNm])}}),
+  /* 토지이용계획 */
+  jsonp('https://api.vworld.kr/ned/data/getLandUseAttr',{pnu,numOfRows:'100',pageNo:'1'}).then(d=>{const L=d&&d.landUses;let f=L&&L.field;f=Array.isArray(f)?f:f?[f]:[];
+   const names=[...new Set(f.map(x=>x.prposAreaDstrcCodeNm).filter(Boolean))];
+   if(names.length&&setIfEmpty('landUse',names.join(', ')))got.push('토지이용계획')})
+ ].filter(Boolean);
+ const res=await Promise.allSettled(tasks);const fail=res.filter(r=>r.status==='rejected').length;
+ $('vwInfo').hidden=!info.length;$('vwInfo').innerHTML=info.map(([k,v])=>`<div><span>${esc(k)}</span><b style="font-size:14px">${esc(v)}</b></div>`).join('');
+ $('vwMsg').textContent=(got.length?`채웠습니다: ${got.join(', ')}.`:'빈 칸이 없어 채운 항목은 없습니다(이미 적힌 칸은 그대로 둡니다).')+(fail?` 일부 정보(${fail}건)는 받지 못했습니다.`:'');
+ sync();
+}
 function keyState(){const v=$('apiKey').value.trim(),ok=/^sk-ant-/.test(v);$('keySt').textContent=ok?'저장됨':'⚠ 필요';$('keySt').className='kst'+(ok?' ok':'')}
 try{$('apiKey').value=localStorage.getItem(KK)||''}catch(e){}
 keyState();
