@@ -159,6 +159,14 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
 .pdl{cursor:pointer;text-decoration:underline dotted}
 .ksv{font-size:12px;color:var(--ok,#0b6b68);font-weight:600}
 .holist{display:flex;flex-wrap:wrap;gap:6px;max-height:260px;overflow:auto}.holist button{border:1px solid #c9d6d3;background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}.holist button:hover{border-color:#0b6b68;background:#eef6f5}.holist button.on{background:#0b6b68;color:#fff;border-color:#0b6b68}
+.logobox{display:inline-flex;align-items:center;justify-content:center;min-width:160px;height:40px;border:1px dashed #c9d6d3;border-radius:8px;font-size:12px;color:#7a8a87;background:#fff;overflow:hidden}.logobox img{max-height:36px;max-width:220px}
+.ov{position:fixed;inset:0;z-index:60;background:rgba(10,20,18,.45);display:flex;align-items:flex-start;justify-content:center;padding:max(3vh,12px) max(3vw,12px);overflow:auto}
+.ov[hidden]{display:none}.ovp{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px 20px 20px;width:min(1100px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.ovh{display:flex;align-items:center;gap:8px;margin-bottom:12px}.ovh .sp{flex:1}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g2>div{min-width:0}@media(max-width:720px){.g2{grid-template-columns:1fr}}
+.tft{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}.tft th,.tft td{border-bottom:1px solid var(--bd);padding:7px 8px;text-align:left;vertical-align:top}.tft th{background:var(--fill);font-weight:600;white-space:nowrap}
+.tft td:nth-child(2){text-align:right;white-space:nowrap}.tft tr.hl td,.tft tr.hl th{background:var(--tel)}.tft pre{margin:0;white-space:pre-wrap;font:12px/1.5 inherit;font-family:inherit}.tft .er{color:var(--cl)}
+#tqOut .tft td:nth-child(2){text-align:left}
 .foot{text-align:center;color:var(--mu);font-size:13px;margin-top:22px}
 @media(max-width:1000px){.shell,.shell.ns,.shell.nm{grid-template-columns:minmax(0,1fr)}.rail{position:static}}
 @media(max-width:640px){.hd .warn{display:none}.brand{font-size:16px}.pill{font-size:12px}.pill i{width:30px;height:30px}.steps::before{top:14px}.card{padding:16px}.big div{font-size:23px}}
@@ -170,6 +178,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
  <div class="brand"><span class="logo"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="3" y="2" width="12" height="14" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M6 6h2M10 6h2M6 9h2M10 9h2M7.5 16v-3h3v3" stroke="#fff" stroke-width="1.6" fill="none"/></svg></span>집합건물 평가 작성기</div>
  <span class="seg"><button class="mt on" id="mS">단일 호수</button><button class="mt" id="mM">여러 호수</button></span>
  <a class="b s sm" href="land.html" style="text-decoration:none">토지·건물 작성기 →</a>
+ <button class="b s sm" id="btnFee">수수료 계산기</button><button class="b s sm" id="btnTq">시점수정 계산기</button>
  <span class="sp"></span>
  <span class="bd" id="bC">사례 0 | 선정 0</span><span class="bd y" id="bP">전례 0</span>
  <span class="warn">접수번호 입력 시 자동저장</span>
@@ -184,6 +193,45 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
  </div>
 </div>
 
+<div class="ov" id="toolOv" hidden>
+ <div class="ovp" role="dialog" aria-label="계산 도구">
+  <div class="ovh"><span class="seg"><button class="mt" data-tt="fee">수수료 계산기</button><button class="mt" data-tt="tq">시점수정 계산기</button></span><span class="sp"></span><button class="b s sm" id="toolX">닫기 ✕</button></div>
+  <div data-tp="fee">
+   <div class="hint">「감정평가법인등의 보수에 관한 기준」(국토교통부 공고 제2025-334호) 요율로 계산합니다. 금액은 원 단위, 실비·부가가치세는 따로 더합니다.</div>
+   <div class="fg">
+    <label>감정평가액 (원)</label><input id="tfV" inputmode="numeric" placeholder="예: 1,237,000,000">
+    <label>수수료 배율</label><select id="tfK"><option value="1">기준 (1.0배)</option><option value="0.8">하한 (0.8배)</option><option value="0.9">0.9배</option><option value="1.1">1.1배</option><option value="1.2">상한 (1.2배)</option><option value="man">직접입력</option></select>
+    <label>직접입력 수수료</label><input id="tfMan" inputmode="numeric" placeholder="직접입력 선택 시">
+    <label>여비</label><input id="tfTravel" inputmode="numeric" placeholder="0">
+    <label>물건조사비</label><input id="tfSurvey" inputmode="numeric" value="10,000" title="건물 1동당 10,000원">
+    <label>공부발급비</label><input id="tfDocs" inputmode="numeric" placeholder="0">
+    <label>기타실비(단축수수료)</label><input id="tfEtc" inputmode="numeric" placeholder="0">
+    <label>특별용역비</label><input id="tfSp" inputmode="numeric" placeholder="0">
+    <label>기납부 착수금</label><input id="tfPaid" inputmode="numeric" value="300,000">
+    <label class="chk" style="align-self:end"><input type="checkbox" id="tfVat" checked> 부가가치세 10% 포함</label>
+   </div>
+   <div class="bar" style="margin:10px 0"><button class="b s sm" id="tfUse">작성 중인 평가액 가져오기</button><button class="b" id="tfApply">작성 중인 평가서에 적용</button><span class="hint" id="tfMsg" style="margin:0"></span></div>
+   <div id="tfOut"></div>
+  </div>
+  <div data-tp="tq" hidden>
+   <div class="hint">한국부동산원(R-ONE)에서 지수를 내려받아 기간과 값 두 열(세로) 또는 기간이 한 줄에 나열된 표(가로)를 그대로 붙여넣으세요. 월간·주간·분기 모두 읽습니다.</div>
+   <div class="fg">
+    <label>지수 종류</label><select id="tqKind"><option value="apt">아파트 매매가격지수</option><option value="vil">연립·다세대 매매가격지수</option><option value="off">오피스텔 매매가격지수</option><option value="rate">상업용 자본수익률 (분기 %)</option></select>
+    <label>지역</label><input id="tqReg" placeholder="예: 서울 강남구">
+    <label>계산 방식</label><select id="tqMeth"><option value="ratio">직전월 지수 비율 (기준시점 직전월 ÷ 거래시점 직전월)</option><option value="pro">변동률 일할 반영 (기간 변동률 × 경과일수)</option></select>
+    <label>미공표 기간</label><select id="tqExt"><option value="ext">최근 변동률을 이어 적용</option><option value="zero">변동 없음(0%)으로 봄</option></select>
+    <label>기준시점</label><input id="tqBase" placeholder="20261201">
+   </div>
+   <div class="g2" style="margin-top:10px">
+    <div><label>거래시점 (한 줄에 하나: 사례번호 ⇥ 날짜)</label><textarea id="tqDates" rows="5" placeholder="#1	2026.10.14&#10;#2	2026.09.03"></textarea></div>
+    <div><label>지수 자료 붙여넣기</label><textarea id="tqIdx" rows="5" placeholder="2026년 08월	101.23&#10;2026년 09월	101.56&#10;2026년 10월	101.80&#10;2026년 11월	102.07"></textarea><div class="hint" id="tqInfo" style="margin-top:4px"></div></div>
+   </div>
+   <div class="bar" style="margin:10px 0"><button class="b" id="tqApply">선정 사례에 적용</button><button class="b s sm" id="tqCopy">산정내역 복사</button><span class="hint" id="tqMsg" style="margin:0"></span></div>
+   <div id="tqOut" class="scroll"></div>
+  </div>
+ </div>
+</div>
+
 <div class="shell" id="shell">
 <main class="main">
  <div class="card" id="savedBox" hidden><h2>저장된 건</h2><div class="saved" id="savedList"></div></div>
@@ -192,6 +240,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
  <section data-s="1">
   <div class="card bar"><b style="margin-right:6px">물건 유형</b>
    <button class="b" id="tR">주거용</button><button class="b s" id="tC">비주거용</button>
+   <select data-k="subType" id="subType" style="width:auto;margin-left:6px" title="주거용 세부 유형 (시점수정 지수가 바뀝니다)"><option value="아파트">아파트</option><option value="연립다세대">연립·다세대</option><option value="오피스텔">오피스텔</option></select>
    <span class="hint" style="margin:0">비주거용 선택 시 시점수정이 자본수익률(상업용 임대동향) 방식으로 전환됩니다</span></div>
   <div class="card info"><h2>공부서류 PDF 업로드</h2>
    <div class="keyrow">
@@ -297,10 +346,14 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
   </div></div>
   <div class="card"><h2>법인 · 감정평가사 정보</h2>
    <div class="hint">한 번 입력하면 이 브라우저에 남아 새 평가서에도 자동으로 들어갑니다. 표지, 확약서, 감정평가표에 쓰입니다.</div>
+   <div class="bar" style="margin:0 0 10px"><label style="margin:0">법인·지사</label><select id="prof" style="width:auto;min-width:200px"><option value="">— 저장된 프로필 —</option></select><input id="profName" placeholder="프로필 이름 (예: 본사, 부산경남지사)" style="width:auto;min-width:200px"><button class="b s sm" id="profSave">지금 정보를 프로필로 저장</button><button class="b s sm" id="profDel">프로필 지우기</button></div>
+   <div class="bar" style="margin:0 0 10px"><span class="logobox" id="logoBox">로고 없음</span><button class="b s sm" id="logoPick">표지 로고 넣기</button><button class="b s sm" id="logoClr">로고 빼기</button><input type="file" id="logoIn" accept="image/*" hidden><span class="hint" style="margin:0">표지 아래에 들어갑니다. 가로로 긴 로고 이미지(PNG·JPG)를 넣으세요.</span></div>
+   <datalist id="repTitles"><option value="대표이사"><option value="지사장"><option value="대표"></datalist>
    <div class="bar" style="margin:0 0 10px"><button class="b s sm" id="cfgOut">설정 파일로 내보내기</button><button class="b s sm" id="cfgIn">설정 파일 가져오기</button><input type="file" id="cfgFile" accept=".json,application/json" hidden><span class="hint" id="cfgMsg" style="margin:0">인증키 3개와 법인 정보를 파일 하나로 저장해 두었다가, 다른 PC·브라우저에서 가져오면 그대로 들어갑니다.</span></div>
    <div class="fg">
     <label>상호</label><input data-k="firm" data-firm placeholder="○○감정평가법인 주식회사">
     <label>대표자</label><input data-k="rep" data-firm placeholder="홍길동">
+    <label>대표 직함</label><input data-k="repTitle" data-firm placeholder="대표이사 (지사는 지사장)" list="repTitles">
     <label>전화</label><input data-k="tel" data-firm placeholder="02-000-0000">
     <label>팩스</label><input data-k="fax" data-firm placeholder="02-000-0001">
     <label>담당 감정평가사</label><input data-k="appraiser" data-firm>
@@ -364,7 +417,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
   <div class="card"><h2>평가전례 입력 (카파허브)</h2>
    <div class="paste"><b>카파허브에서 복사 → Ctrl+V (자동 추가)</b>
     <textarea id="pPaste" placeholder="카파허브에서 복사 후 여기에 Ctrl+V" style="margin-top:6px"></textarea></div>
-   <div class="scroll"><table style="min-width:760px"><thead><tr><th>기호</th><th>소재지</th><th>건물명</th><th>기준시점</th><th>평가목적</th><th>단가(원/㎡)</th><th></th></tr></thead><tbody id="pB"></tbody></table></div>
+   <div class="scroll"><table style="min-width:1100px"><thead><tr><th>기호</th><th>소재지</th><th>건물명</th><th>동/층/호</th><th>전유(㎡)</th><th>감정평가액(원)</th><th>단가(원/㎡)</th><th>기준시점</th><th>사용승인일</th><th>평가목적</th><th></th></tr></thead><tbody id="pB"></tbody></table></div>
    <button class="b s sm" id="pAdd" style="margin-top:8px">+ 전례 직접 추가</button>
   </div>
  </section>
@@ -412,16 +465,20 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <div class="hint" id="hwpMsg" style="margin-top:10px">한글 2014 이상에서 열리는 .hwpx 파일입니다. 전체는 표지 → 확약서 → 괄호감정표 → 의견서 → 명세표 → 요항표 → 위치도 → 사진 순서로 쪽을 나눠 담습니다.</div>
   </div>
   <div class="card"><h2>표지 · 청구서 · 회보서</h2>
-   <div class="hint">① 수수료 계산 사이트에서 예상평가액 입력 → 계산 → 「계산서1 복사」 → ② 아래에 붙여넣기</div>
-   <textarea data-k="feeText" placeholder="여기에 계산서1 전체를 붙여넣으세요 (하한 수수료 / 기준 수수료 줄 포함)"></textarea>
+   <div class="hint">「감정평가법인등의 보수에 관한 기준」(국토교통부 공고 제2025-334호) 요율로 감정평가액에서 바로 계산합니다. 수수료 계산기(위 머리줄)에서 따로 계산해 볼 수도 있습니다.</div>
    <div class="fg" style="margin-top:10px">
-    <label>기납부 착수금</label><input data-k="feePaid" value="300,000">
-    <label>특별용역비</label><input data-k="feeSpecial" value="0">
-    <label>산정 방식</label><select data-k="feeMode"><option>상한-하한</option><option>기준-하한</option><option>직접입력</option></select>
-    <label>수수료 요율</label><select data-k="feeRate"><option>하한요율</option><option>기준요율</option><option>상한요율</option></select>
-    <label>직접입력 수수료</label><input data-k="feeMan" placeholder="직접입력 선택 시">
-    <label>부가가치세</label><select data-k="feeVat"><option>별도 표시 안 함</option><option>10% 더해 청구</option></select>
-    <label>회보서 첨부</label><input data-k="repAttach" class="w3" placeholder="감정평가서 1부, 청구서 1부.  끝.">
+    <label>수수료 배율</label><select data-k="feeK"><option value="1">기준 (1.0배)</option><option value="0.8">하한 (0.8배)</option><option value="0.9">0.9배</option><option value="1.1">1.1배</option><option value="1.2">상한 (1.2배)</option><option value="man">직접입력</option></select>
+    <label>직접입력 수수료</label><input data-k="feeMan" inputmode="numeric" placeholder="직접입력 선택 시">
+    <label>여비</label><input data-k="feeTravel" inputmode="numeric" placeholder="0">
+    <label>물건조사비</label><input data-k="feeSurvey" inputmode="numeric" value="10,000" title="건물 1동당 10,000원">
+    <label>공부발급비</label><input data-k="feeDocs" inputmode="numeric" placeholder="0">
+    <label>기타실비(단축수수료)</label><input data-k="feeEtc" inputmode="numeric" placeholder="0">
+    <label>특별용역비</label><input data-k="feeSpecial" inputmode="numeric" placeholder="0">
+    <label>기납부 착수금</label><input data-k="feePaid" inputmode="numeric" value="300,000">
+    <label>부가가치세</label><select data-k="feeVat"><option>10% 포함</option><option>포함 안 함</option></select>
+    <label>귀 제 (의뢰 문서번호)</label><input data-k="reqRef" placeholder="의뢰기관 공문번호 (청구서·회보서 『  』호)">
+    <label>회보서 참조</label><input data-k="repRef" placeholder="-">
+    <label>회보서 붙임</label><input data-k="repAttach" class="w3" placeholder="감정평가서 2부|청구서 1부|세금계산서 1부 (e-mail 발송).  끝.">
    </div>
    <div class="kp" id="feeKp" style="margin-top:12px"></div>
    <div class="bar" style="margin-top:12px"><button class="b" data-dl2="bill">청구서 내려받기 (.hwpx)</button><button class="b" data-dl2="rep">회보서 내려받기 (.hwpx)</button><button class="b s" data-dl2="rep,bill">회보서+청구서 한 파일로</button></div>
@@ -480,12 +537,12 @@ const fv=k=>{const e=document.querySelector(`[data-k="${k}"]`);return e?e.value.
 const COLS={
  uB:['dong','floor','ho','ex','co','land','ix'],
  cB:['loc','bn','dfh','ex','price','date'],
- pB:['loc','bn','date','purpose','up']};
+ pB:['loc','bn','dfh','ex','amt','up','date','approve','purpose']};
 const LIST={uB:'units',cB:'cases',pB:'prec'};
 const CF0={sj:'1.000',tq:'1.00000',f1:'1.000',f2:'1.000',f3:'1.000',f4:'1.000'};
 function drawTbl(id){
  const rows=S[LIST[id]],cols=COLS[id];
- $(id).innerHTML=rows.map((r,i)=>'<tr>'+(id!=='uB'?`<td>${SYM[i]||i+1}</td>`:'')+cols.map(c=>`<td><input data-r="${i}" data-c="${c}" value="${esc(r[c])}"${['ex','co','price','up','land','ix','floor'].includes(c)?' class="num"':''}></td>`).join('')+`<td><button class="x" data-del="${i}" aria-label="삭제">×</button></td></tr>`).join('');
+ $(id).innerHTML=rows.map((r,i)=>'<tr>'+(id!=='uB'?`<td>${SYM[i]||i+1}</td>`:'')+cols.map(c=>`<td><input data-r="${i}" data-c="${c}" value="${esc(r[c])}"${['ex','co','price','up','land','ix','floor','amt'].includes(c)?' class="num"':''}></td>`).join('')+`<td><button class="x" data-del="${i}" aria-label="삭제">×</button></td></tr>`).join('');
 }
 Q('#uB,#cB,#pB').forEach(tb=>{
  tb.addEventListener('input',e=>{const t=e.target;if(t.dataset.r==null)return;S[LIST[tb.id]][+t.dataset.r][t.dataset.c]=t.value;sync()});
@@ -493,7 +550,7 @@ Q('#uB,#cB,#pB').forEach(tb=>{
 });
 $('uAdd').onclick=()=>{S.units.push({dong:'',floor:'',ho:'',ex:'',co:'',land:'',ix:'1.00'});drawTbl('uB');sync()};
 $('cAdd').onclick=()=>{S.cases.push({loc:'',bn:'',dfh:'',ex:'',price:'',date:'',sel:true,...CF0});drawTbl('cB');sync()};
-$('pAdd').onclick=()=>{S.prec.push({loc:'',bn:'',date:'',purpose:'',up:''});drawTbl('pB');sync()};
+$('pAdd').onclick=()=>{S.prec.push({loc:'',bn:'',dfh:'',ex:'',amt:'',up:'',date:'',approve:'',purpose:''});drawTbl('pB');sync()};
 
 /* paste parsing (tab-separated, header-aware) */
 function parseTSV(txt,map){
@@ -528,7 +585,7 @@ $('cPaste').addEventListener('input',()=>{const t=$('cPaste').value;if(!t.includ
  if(!rows.length)rows=parseTSV(t,{loc:['소재지','주소'],bn:['건물명','단지'],dfh:['동','층','호'],ex:['전유','면적'],price:['거래금액','금액','가격'],date:['거래일','계약일','거래시점','일자']}).map(r=>({...r,date:dfix(r.date),sel:true,...CF0}));
  rows.forEach(r=>S.cases.push(r));$('cPaste').value='';drawTbl('cB');sync();
  const m=$('cMsg');if(m)m.textContent=rows.length?`사례 ${rows.length}건을 추가했습니다.`:'인식된 사례가 없습니다. 머리행(상세물건번호·시군구·소재지·지번…)까지 함께 복사했는지 확인하세요.'});
-onPaste('pPaste',{loc:['소재지','주소'],bn:['건물명','건명'],date:['기준시점','가격시점','일자'],purpose:['목적'],up:['단가']},'prec',r=>r);
+onPaste('pPaste',{loc:['소재지','주소'],bn:['건물명','건명'],dfh:['동/층/호','동층호','호수'],ex:['전유','면적'],amt:['감정평가액','평가액','평가금액'],up:['단가'],date:['기준시점','가격시점'],approve:['사용승인'],purpose:['목적']},'prec',r=>{if(!N(r.up)&&N(r.amt)&&N(r.ex))r.up=F(Math.round(N(r.amt)/N(r.ex)));if(r.amt)r.amt=F(N(r.amt));return r});
 onPaste('uPaste',{dong:['동'],floor:['층'],ho:['호'],ex:['전유'],co:['공용'],land:['대지'],ix:['개별','보정']},'units',r=>({...r,ix:r.ix||'1.00'}));
 
 /* core calc */
@@ -574,11 +631,10 @@ function drawTq(R){
 /* 개별요인 근거 */
 const FACN=[['f1','단지 외부 요인'],['f2','단지 내부 요인'],['f3','호별 요인'],['f4','기타 요인']];
 function facWord(k,v){const up=v>1,eq=v===1,t=facT(),G=FACITEMS[t],ud=up?'우세함.':'열세함.';
- const two=n=>G[n][1].slice(0,2).map(x=>x.replace(/\s*\(.*?\)|\s*등$/g,'')).join(', ');
- if(k==='f1')return eq?`${two(0)} 등 전반적인 단지외부요인 대등함.`:`${two(0)} 등에서 다소 ${ud}`;
- if(k==='f2')return eq?'전반적인 단지내부요인 대등함.':`${two(1)} 등 단지내부요인에서 ${ud}`;
- if(k==='f3')return eq?'층별·위치별·향별 효용 등 전반적인 호별요인 대등함.':`${two(2)} 등에서 ${ud}`;
- return eq?'대등함.':`기타 가치에 영향을 미치는 요인에서 ${ud}`}
+ if(eq)return'본건과 사례는 대체로 유사함.';
+ const gi={f1:0,f2:1,f3:2,f4:3}[k],two=G[gi][1].slice(0,2).map(x=>x.replace(/\s*\(.*?\)|\s*등$/g,'')).join(' 및 ');
+ const gn={f1:'단지외부요인',f2:'단지내부요인',f3:'호별요인',f4:'기타요인'}[k];
+ return k==='f4'?`본건은 사례대비 기타 가치에 영향을 미치는 요인에서 ${ud}`:`본건은 사례대비 ${two} 등 ${gn}에서 ${ud}`}
 function drawFac(R){
  $('facBox').innerHTML=R.sel.length?R.sel.map(c=>`<div class="tqi"><div class="slh"><b>사례 #${c.i+1} · ${esc([c.bn||c.loc,c.dfh].filter(Boolean).join(' '))}</b><span class="tqv">누계 ${c.fxv.toFixed(3)}</span></div>
   <div class="fgrid">${FACN.map(([k,lab])=>`<label>${lab} <b>${c[k+'v'].toFixed(3)}</b></label><textarea data-fn="${c.i}|${k}N" rows="2" placeholder="${esc(facWord(k,c[k+'v']))}">${esc(c[k+'N']||'')}</textarea>`).join('')}</div></div>`).join('')
@@ -597,12 +653,16 @@ $('tqBox').addEventListener('input',e=>{const i=e.target.dataset.tqt;if(i==null)
 $('sB').addEventListener('change',e=>{const s=e.target.dataset.s;if(s!=null){S.cases[+s].sel=e.target.checked;sync()}else if(e.target.dataset.q!=null)sync()});
 $('sB').addEventListener('input',e=>{const q=e.target.dataset.q;if(q!=null){S.cases[+q][e.target.dataset.f]=e.target.value;sync(true)}});
 
+/* 「감정평가법인등의 보수에 관한 기준」(국토교통부 공고 제2025-334호) 별표 요율 */
+const FEE_BR=[[5e8,11],[1e9,9],[5e9,8],[1e10,7],[5e10,6],[1e11,5],[3e11,4],[6e11,3],[1e12,2],[Infinity,1]];
+function feeBase(v,k){v=Math.max(0,Math.round(v||0));let fee=250000,prev=5e7;if(v<=prev)return fee;for(const [hi,r] of FEE_BR){const part=Math.min(v,hi)-prev;if(part<=0)break;fee+=part*r/10000*k;prev=hi}return Math.floor(fee)}
+function feeParts(v,o){const lo=feeBase(v,0.8),bs=feeBase(v,1),hi=feeBase(v,1.2);
+ const fee=o.k==='man'?N(o.man):feeBase(v,+o.k||1);
+ const sub=o.travel+o.survey+o.docs+o.etc+o.sp,sum=Math.floor((fee+sub)/1000)*1000,vat=o.vat?Math.floor(sum*0.1):0,total=sum+vat;
+ const basis=o.k==='man'?'직접 산정':`${{'0.8':'하한','1':'기준','1.2':'상한'}[String(+o.k)]||'기준'} 수수료${['0.8','1','1.2'].includes(String(+o.k))?'':` × ${(+o.k).toFixed(1)}`}`;
+ return{lo,bs,hi,fee,...o,sub,sum,vat,total,bill:total-o.paid,basis}}
 function feeCalc(R){
- const t=fv('feeText'),pick=w=>{const m=t.split('\n').find(l=>l.includes(w));return m?N((m.match(/[\d,]{4,}/g)||[]).pop()):0};
- const lo=pick('하한'),bs=pick('기준'),hi=pick('상한'),rate=fv('feeRate'),mode=fv('feeMode');
- let fee=mode==='직접입력'?N(fv('feeMan')):rate==='상한요율'?hi:rate==='기준요율'?bs:lo;
- const sp=N(fv('feeSpecial')),paid=N(fv('feePaid'));
- return{lo,bs,hi,fee,sp,paid,bill:fee+sp-paid,diff:mode==='기준-하한'?bs-lo:hi-lo};
+ return feeParts(R.tot,{k:fv('feeK')||'1',man:fv('feeMan'),travel:N(fv('feeTravel')),survey:N(fv('feeSurvey')),docs:N(fv('feeDocs')),etc:N(fv('feeEtc')),sp:N(fv('feeSpecial')),paid:N(fv('feePaid')),vat:!/안 함|별도/.test(fv('feeVat'))});
 }
 
 /* render + sync */
@@ -625,7 +685,7 @@ function render(R){
  $('kp').innerHTML=`<div><span>결정 비준단가</span><b>${R.up?F(R.up):'-'}<small style="font-size:12px"> 원/㎡</small></b></div><div><span>감정평가액 (${R.us.length}개호)</span><b>${R.tot?F(R.tot):'-'}<small style="font-size:12px"> 원</small></b></div><div><span>인근가격수준 대비</span><b>${inLvl}</b></div><div><span>탁상가격 대비</span><b>${N(fv('desk'))&&R.tot?((R.tot/N(fv('desk'))-1)*100).toFixed(1)+'%':'-'}</b></div>`;
  renderPreview();
  const fe=feeCalc(R);
- $('feeKp').innerHTML=`<div><span>하한 / 기준 / 상한</span><b style="font-size:15px">${fe.lo?F(fe.lo):'-'} / ${fe.bs?F(fe.bs):'-'} / ${fe.hi?F(fe.hi):'-'}</b></div><div><span>적용 수수료</span><b>${F(fe.fee)}원</b></div><div><span>청구금액 (착수금 차감)</span><b>${F(fe.bill)}원</b></div>`;
+ $('feeKp').innerHTML=`<div><span>하한 / 기준 / 상한</span><b style="font-size:15px">${F(fe.lo)} / ${F(fe.bs)} / ${F(fe.hi)}</b></div><div><span>평가수수료 + 실비 (천원 미만 절사)</span><b>${F(fe.sum)}원</b></div><div><span>정산청구액 (부가세${fe.vat?' 포함':' 제외'}, 착수금 차감)</span><b>${F(fe.bill)}원</b></div>`;
 }
 
 /* nav */
@@ -636,7 +696,7 @@ function defaults(){
   bldNote:'외벽: 몰탈 위 페인팅 마감 등\n창호: 샷시 창호 등임.',useState:`본건은 공부상 ${use}임.`,
   facility:res?'기본적인 위생 및 급·배수설비, 난방설비 등이 갖추어져 있음.':'기본적인 위생 및 급·배수설비, 냉난방설비 등이 갖추어져 있음.',
   diff:'없 음.',lease:'-',etcRef:'-',lvlNote:'건축년도, 입지, 전유면적의 크기, 층별, 위치별 효용 등에 따라 가격 차이 있음',
-  tqBasis:res?'한국부동산원 발표 “아파트 매매가격지수”':'한국부동산원 발표 상업용부동산 임대동향조사의 자본수익률'};
+  tqBasis:tqBasisDefault()};
 }
 function fillDefaults(){const d=defaults();Object.keys(d).forEach(k=>{const el=document.querySelector(`[data-k="${k}"]`);if(el&&!el.value.trim())el.value=d[k]})}
 $('fillDef').onclick=()=>{fillDefaults();sync()};
@@ -651,11 +711,13 @@ function setMode(m){S.mode=m;$('mS').classList.toggle('on',m==='single');$('mM')
  if(m==='multi'&&!S.units.length){S.units.push({dong:'',floor:'',ho:'',ex:'',land:'',ix:'1.00'});drawTbl('uB')}sync()}
 $('mS').onclick=()=>setMode('single');$('mM').onclick=()=>setMode('multi');
 const setFacT=v=>{const e=$('facType');if(e&&e.value!==v){e.value=v;if(typeof drawFac==='function'&&S.step===4)drawFac(calc())}};
-$('tR').onclick=()=>{S.type='res';setFacT('주거용');sync()};$('tC').onclick=()=>{S.type='com';if(fv('facType')==='주거용')setFacT('상업용');sync()};
+const tqAuto=()=>{const e=document.querySelector('[data-k="tqBasis"]');if(e&&(!e.value.trim()||/^한국부동산원 발표/.test(e.value)))e.value=tqBasisDefault()};
+$('subType').addEventListener('change',()=>{tqAuto();sync()});
+$('tR').onclick=()=>{S.type='res';setFacT('주거용');tqAuto();sync()};$('tC').onclick=()=>{S.type='com';setTimeout(()=>{tqAuto();sync()},0);if(fv('facType')==='주거용')setFacT('상업용');sync()};
 $('facType').addEventListener('change',()=>{drawFac(calc());sync()});
 document.addEventListener('input',e=>{if(e.target.dataset.k)sync()});
 document.addEventListener('change',e=>{if(e.target.dataset.k)sync()});
-const DATEK=['approve','reqDate','baseDate','writeDate','selfDate'],MONEYK=['selfPrice','desk','feePaid','feeSpecial','feeMan','lvlLo','lvlHi','upMan'];
+const DATEK=['approve','reqDate','baseDate','writeDate','selfDate'],MONEYK=['selfPrice','desk','feePaid','feeSpecial','feeMan','lvlLo','lvlHi','upMan','feeTravel','feeSurvey','feeDocs','feeEtc'];
 function fmtMoney(el){const d=el.value.replace(/[^\d]/g,'');const v=d?Number(d).toLocaleString('ko-KR'):'';if(v!==el.value){el.value=v;try{el.setSelectionRange(v.length,v.length)}catch(x){}}}
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;
  if(MONEYK.includes(k)||(t.dataset.c==='price'))fmtMoney(t);
@@ -861,7 +923,7 @@ const KEYS=[['apiKey','exactc_apikey'],['vwKey','exactc_vwkey'],['bdKey','exactc
 function ksvDraw(){Q('[data-ksv]').forEach(e=>{const v=$(e.dataset.ksv).value.trim();e.textContent=v?'· 이 브라우저에 저장됨':''})}
 ['vwKey','bdKey'].forEach(i=>$(i).addEventListener('input',ksvDraw));ksvDraw();
 $('cfgOut').onclick=()=>{const o={kind:'exactc-settings',v:1,keys:{},firm:{}};
- KEYS.forEach(([id])=>{const v=$(id).value.trim();if(v)o.keys[id]=v});Q('[data-firm]').forEach(x=>{if(x.value.trim())o.firm[x.dataset.k]=x.value.trim()});
+ KEYS.forEach(([id])=>{const v=$(id).value.trim();if(v)o.keys[id]=v});Q('[data-firm]').forEach(x=>{if(x.value.trim())o.firm[x.dataset.k]=x.value.trim()});o.profiles=profGet();const lg=firmLogo();if(lg)o.logo=lg;
  dlBlob(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'감정평가서작성기_설정.json');
  $('cfgMsg').textContent='내려받았습니다. 인증키가 들어 있으니 다른 사람에게 보내지 말고 본인만 보관하세요.'};
 $('cfgIn').onclick=()=>$('cfgFile').click();
@@ -870,8 +932,23 @@ $('cfgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   KEYS.forEach(([id,ls])=>{const v=o.keys&&o.keys[id];if(v){$(id).value=v;try{localStorage.setItem(ls,v)}catch(x){}n++}});
   Q('[data-firm]').forEach(x=>{const v=o.firm&&o.firm[x.dataset.k];if(v)x.value=v});
   const fo={};Q('[data-firm]').forEach(x=>fo[x.dataset.k]=x.value);try{localStorage.setItem(FK,JSON.stringify(fo))}catch(x){}
-  if(typeof keyState==='function')keyState();ksvDraw();sync();$('cfgMsg').textContent=`가져왔습니다: 인증키 ${n}개, 법인 정보.`}
+  try{if(o.profiles)localStorage.setItem(PK,JSON.stringify({...profGet(),...o.profiles}));if(o.logo)localStorage.setItem(LK,JSON.stringify(o.logo))}catch(x){}profDraw();logoDraw();
+  if(typeof keyState==='function')keyState();ksvDraw();sync();$('cfgMsg').textContent=`가져왔습니다: 인증키 ${n}개, 법인 정보${o.profiles?`, 프로필 ${Object.keys(o.profiles).length}개`:''}${o.logo?', 표지 로고':''}.`}
  catch(err){$('cfgMsg').textContent='가져오지 못했습니다: '+err.message}};
+/* 법인 프로필 (본사·지사) + 표지 로고 */
+const PK='exactc_profiles',LK='exactc_logo';
+const profGet=()=>{try{return JSON.parse(localStorage.getItem(PK)||'{}')}catch(e){return{}}};
+function profDraw(sel){const P_=profGet(),cur=sel??$('prof').value;$('prof').innerHTML='<option value="">— 저장된 프로필 —</option>'+Object.keys(P_).map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('')}
+function firmSave(){const o={};Q('[data-firm]').forEach(x=>o[x.dataset.k]=x.value);try{localStorage.setItem(FK,JSON.stringify(o))}catch(x){}}
+$('prof').onchange=()=>{const o=profGet()[$('prof').value];if(!o)return;Q('[data-firm]').forEach(x=>{if(o[x.dataset.k]!=null)x.value=o[x.dataset.k]});firmSave();sync()};
+$('profSave').onclick=()=>{const def=fv('firm').includes('지사')?(fv('firm').match(/\S*지사/)||['지사'])[0]:'본사';const name=$('profName').value.trim()||$('prof').value||def;$('profName').value='';const o={};Q('[data-firm]').forEach(x=>o[x.dataset.k]=x.value);const P_=profGet();P_[name]=o;try{localStorage.setItem(PK,JSON.stringify(P_))}catch(e){}profDraw(name);$('cfgMsg').textContent=`「${name}」 프로필로 저장했습니다.`};
+$('profDel').onclick=()=>{const n=$('prof').value;if(!n)return;const P_=profGet();delete P_[n];try{localStorage.setItem(PK,JSON.stringify(P_))}catch(e){}profDraw('');$('cfgMsg').textContent=`「${n}」 프로필을 지웠습니다.`};
+function logoDraw(){const l=firmLogo();$('logoBox').innerHTML=l?`<img src="${l.url}" alt="표지 로고">`:'로고 없음'}
+async function logoSet(file){const im=await toImg(file);try{localStorage.setItem(LK,JSON.stringify(im))}catch(e){$('cfgMsg').textContent='로고 이미지가 너무 큽니다. 더 작은 파일을 넣어 주세요.';return}logoDraw();if(S.step===4)renderPreview()}
+$('logoPick').onclick=()=>$('logoIn').click();
+$('logoIn').onchange=async()=>{const f=$('logoIn').files[0];$('logoIn').value='';if(f)await logoSet(f)};
+$('logoClr').onclick=()=>{try{localStorage.removeItem(LK)}catch(e){}logoDraw();if(S.step===4)renderPreview()};
+setTimeout(()=>{profDraw();logoDraw()},0);
 function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|]/g,'_');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('PDF 도구를 불러오지 못했습니다.'));document.head.appendChild(s)})}
 $('pdfDl').onclick=async()=>{
@@ -922,7 +999,7 @@ const key=o=>JSON.stringify(o);
 function CP(o){if(typeof o==='number')return o;const k={f:o.f||'d',s:o.s||10,b:o.b?1:0,u:o.u?1:0,sp:o.sp||0,c:o.c||'#000000'},kk=key(k);if(RG.cpk[kk]==null){RG.cpk[kk]=RG.cp.length;RG.cp.push(k)}return RG.cpk[kk]}
 function PP(o){if(typeof o==='number')return o;const k={al:o.al||'JUSTIFY',l:o.l||0,i:o.i||0,pv:o.pv||0,nx:o.nx||0,ls:Math.max(o.ls||170,150),kn:o.kn?1:0,kl:o.kl?1:0},kk=key(k);if(RG.ppk[kk]==null){RG.ppk[kk]=RG.pp.length;RG.pp.push(k)}return RG.ppk[kk]}
 function BF(o){const k={l:o.l||'N',r:o.r||'N',t:o.t||'N',b:o.b||'N',fill:o.fill||'',w:o.w||'0.12 mm'},kk=key(k);if(RG.bfk[kk]==null){RG.bf.push(k);RG.bfk[kk]=RG.bf.length}return RG.bfk[kk]}
-const BOX={l:'S',r:'S',t:'S',b:'S'},BLUE='#DCE6F2',YEL='#FFFF66',GREY='#D9D9D9';
+const BOX={l:'S',r:'S',t:'S',b:'S'},BLUE='#E0E7EE',YEL='#FFF7CC',GREY='#E0E7EE';
 const box=f=>BF({...BOX,fill:f||''});
 
 function hwpHeader(){
@@ -961,6 +1038,7 @@ function TBL(ratios,rows,o={}){
    cells.push({r,c,cs,rs,blocks,bf:typeof cell.bf==='number'?cell.bf:dbf,va:cell.va||'CENTER',m:cell.m||null,fixed:cell.h||0});c+=cs});
   H[r]=H[r]||(o.h||1500)});
  cells.forEach(x=>{x.w=ws.slice(x.c,x.c+x.cs).reduce((a,b)=>a+b,0);x.h=H.slice(x.r,x.r+x.rs).reduce((a,b)=>a+b,0)});
+ if(o.open)cells.forEach(x=>{const k=RG.bf[x.bf-1]||{},q={};if(x.c===0)q.l='N';if(x.c+x.cs===ratios.length)q.r='N';if(q.l||q.r)x.bf=BF({...k,...q})});
  const left=o.w&&o.w<TW&&!o.center;
  return{k:'tbl',W,ws,H,nr:rows.length,nc:ratios.length,cells,bf:dbf,pp:PP({al:left?'LEFT':'CENTER',l:left?TW-o.w:0,pv:o.pv||0,nx:o.nx==null?500:o.nx}),brk:0};
 }
@@ -1004,7 +1082,7 @@ function ctx(){
   client:fv('client')||'-',no:fv('no')||'-',purpose:fv('purpose')||'-',submit:fv('submit')||'-',value:fv('value')||'시장가치',
   owner:fv('owner2')||fv('owner')||'-',cond:fv('cond')||'-',listBasis:fv('listBasis')||'-',base:fv('baseDate'),survey:fv('survey'),write:fv('writeDate'),
   req:fv('reqDate'),bizNo:fv('bizNo'),bank:fv('bank'),acct:fv('acct'),holder:fv('holder'),
-  firm:fv('firm')||'○○감정평가법인 주식회사',rep:fv('rep')||'○○○',firmAddr:fv('firmAddr'),tel:fv('tel'),fax:fv('fax'),appraiser:fv('appraiser'),reviewer:fv('reviewer'),
+  firm:fv('firm')||'○○감정평가법인 주식회사',rep:fv('rep')||'○○○',repTitle:fv('repTitle')||'대표이사',firmAddr:fv('firmAddr'),tel:fv('tel'),fax:fv('fax'),appraiser:fv('appraiser'),reviewer:fv('reviewer'),
   struct:fv('structReg')||fv('struct')||'-',use:fv('useE')||fv('useT')||'아파트'};
 }
 const T_OP='감정평가액의 산출근거 및 결정의견';
@@ -1030,29 +1108,35 @@ const FACETC={'주거용':'개발호재 발표 및 취소, 거래사례가 나�
  '업무용':'시점수정으로 설명되지 않는 변수 중 개발호재 취소 및 발표 등',
  '공업용':'시점수정으로 설명되지 않는 변수 중 개발호재 취소 및 발표, 건폐율 및 용적률 변동, 지역지구제 변동 등'};
 const facT=()=>FACITEMS[fv('facType')]?fv('facType'):'주거용';
-const C9={s:9},C10={s:10},C11={s:11};
-const pageTitle=(t,o={})=>HD(P(t,{cp:{s:o.s||17,b:1,u:1,sp:o.sp||0,f:o.f||'d'},pp:{al:'CENTER',pv:o.pv||0,nx:o.nx||1600,kn:1},brk:o.brk}),0);
+const C9={s:9},C10={s:10},C11={s:11},B9={s:9,b:1},B10={s:10,b:1},NAVY='#22374A';
 const HD=(b,lv)=>(b.hd=lv,b);
-const h1=t=>HD(P(t,{cp:{s:15},pp:{al:'LEFT',pv:1200,nx:900,kn:1}}),1);
-const h2=t=>HD(P(t,{cp:{s:11.5},pp:{al:'LEFT',l:900,pv:1400,nx:500,kn:1}}),2);
-const h3=t=>HD(P(t,{cp:{s:11},pp:{al:'LEFT',l:1300,pv:800,nx:350,kn:1}}),3);
-const body=(t,l=1900)=>P(t,{cp:C11,pp:{al:'JUSTIFY',l,ls:195,nx:400,kl:1}});
-const item=(t,l=1900,i=-1400)=>P(t,{cp:C11,pp:{al:'JUSTIFY',l:l+(-i),i,ls:190,nx:450,kl:1}});
+/* APAC 양식: 쪽 제목 25pt 굵게, Ⅰ 15pt·1. 13pt 남색 굵게, 본문 11pt */
+const pageTitle=(t,o={})=>HD(P(t,{cp:{s:o.s||25,b:1,u:o.u?1:0,sp:o.sp||0,f:o.f||'d'},pp:{al:'CENTER',pv:o.pv||0,nx:o.nx==null?1300:o.nx,kn:1},brk:o.brk}),0);
+const h1=t=>HD(P(t,{cp:{s:15,b:1,c:NAVY},pp:{al:'LEFT',pv:500,nx:500,kn:1}}),1);
+const h2=t=>HD(P(t,{cp:{s:13,b:1,c:NAVY},pp:{al:'LEFT',l:300,pv:800,nx:350,kn:1}}),2);
+const h3=t=>HD(P(t,{cp:C11,pp:{al:'LEFT',l:800,pv:500,nx:250,kn:1}}),3);
+const body=(t,l=1300)=>P(t,{cp:C11,pp:{al:'JUSTIFY',l,ls:180,nx:350,kl:1}});
+const item=(t,l=1300,i=-1300)=>P(t,{cp:C11,pp:{al:'JUSTIFY',l:l+(-i),i,ls:180,nx:350,kl:1}});
 const src=t=>P(t,{cp:{s:9.5},pp:{al:'RIGHT',nx:150}});
 const note=t=>P(t,{cp:{s:9.5},pp:{al:'LEFT',l:1300,pv:100}});
 const IW=TW-1300;
+const H=(t,more)=>({t,bf:box(BLUE),cp:B10,...more});
+/* 바깥 좌우 세로선이 없는 표 (APAC 의견서·명세표·요항표) */
+const OT=(r,rows,o={})=>TBL(r,rows,{w:IW,h:1900,cp:C10,...o,open:1});
+const NP=()=>pageTitle(T_OP,{brk:1});
+function firmLogo(){try{const o=JSON.parse(localStorage.getItem('exactc_logo')||'null');return o&&o.url?o:null}catch(e){return null}}
 
 /* ---------- pages ---------- */
 function pgCover(D){
- const L={al:'LEFT',l:600+5200,i:-5200,ls:170,nx:500};
- return[P('감 정 평 가 서',{cp:{s:40},pp:{al:'CENTER',pv:9500,nx:7000}}),
-  TBL([1],[[{t:[{t:`의 뢰 인 :  ${D.client}`,pp:L},{t:`건      명 :  ${D.title}`,pp:L},{t:`번      호 :  (${D.no})`,pp:L}],cp:{s:11},m:[1400,1400,1400,900]}]],{w:38000,center:1,nx:0}),
-  P('',{pp:{pv:9000}}),
-  TBL([1],[[{t:'이 감정평가서는 감정평가 의뢰목적 외의 목적에 사용하거나 타인(의뢰인 또는 담보감정평가 시 확인은행이 아닌 자)이 사용할 수 없을 뿐 아니라 복사, 개작(改作), 전재(全載)할 수 없으며 이로 인한 결과에 대하여 감정평가업자는 책임을 지지 않습니다.',cp:{s:11},pp:{al:'JUSTIFY',ls:170},m:[300,300,500,500]}]],{w:38000,center:1,nx:0}),
-  P(D.firm,{cp:{s:20},pp:{al:'CENTER',pv:6500,nx:200}}),
-  P(`대표      ${D.rep}      (인)`,{cp:{s:20},pp:{al:'CENTER',nx:900}}),
-  D.firmAddr&&P(D.firmAddr,{cp:{s:10.5},pp:{al:'CENTER',nx:100}}),
-  (D.tel||D.fax)&&P(`${D.tel?'TEL.'+D.tel:''}            ${D.fax?'FAX.'+D.fax:''}`.trim(),{cp:{s:10},pp:{al:'CENTER'}})];
+ const L=t=>({t,bf:BF({t:'S',b:'S',r:'S',fill:BLUE}),cp:{s:11,b:1},h:2900}),V=t=>({t,bf:BF({t:'S',b:'S'}),cp:C11,pp:{al:'CENTER',ls:150},h:2900});
+ const logo=firmLogo(),lp=logo?PIC(logo,25000,6000,'logo',''):PIC(null,25000,4400,'logo','');
+ lp.pp=PP({al:'CENTER',pv:2600});
+ return[P('감 정 평 가 서',{cp:{s:45,b:1},pp:{al:'CENTER',pv:4600,nx:300}}),
+  P('APPRAISAL      REPORT',{cp:{s:17,c:'#A6A6A6',sp:15},pp:{al:'CENTER',nx:3200}}),
+  TBL([8806,29762],[[L('의 뢰 인'),V(D.client)],[L('건      명'),V(D.title)],[L('번      호'),V(D.no)]],{w:38568,center:1,nx:0}),
+  P('',{pp:{pv:19500}}),
+  TBL([1],[[{t:'이 감정평가서는 감정평가 의뢰목적 외의 목적에 사용하거나 타인(의뢰인 또는 담보감정평가 시 확인은행이 아닌 자)이 사용할 수 없을 뿐 아니라 복사, 개작(改作), 전재(全載)할 수 없으며 이로 인한 결과에 대하여 감정평가업자는 책임을 지지 않습니다.',cp:{s:10,c:'#808080'},pp:{al:'JUSTIFY',ls:170},m:[350,350,300,300]}]],{w:38568,center:1,nx:0}),
+  logo||PREV?lp:P(D.firm,{cp:{s:20,b:1,c:NAVY},pp:{al:'CENTER',pv:3200}})];
 }
 function pgConfirm(D){
  const M=s=>({f:'m',s}),it=t=>P(t,{cp:M(11.5),pp:{al:'JUSTIFY',l:600+1500,i:-1500,ls:175,nx:150}}),hd=(t,pv)=>P(t,{cp:M(12),pp:{al:'LEFT',pv,nx:300}});
@@ -1067,20 +1151,20 @@ function pgConfirm(D){
   it('나. 확약서 3조 가항의 책임이란 새로운 감정평가금액으로 조정됨에 따라 추가되는 본세, 가산세 및 소송비용 일체를 말한다.'),
   it(`다. ${D.firm}는 책임과 관련하여 보증보험증권에 가입한다.`),
   P(`${y}년      ${m}월      ${d}일`,{cp:M(12),pp:{al:'LEFT',l:13500,pv:5000,nx:5500}}),
-  inf(`주    소 : ${D.firmAddr||''}`),inf(`상    호 : ${D.firm}`),inf(`대표자 : ${D.rep}                              (인)`),inf(`전    화 : ${D.tel||''}`)];
+  inf(`주    소 : ${D.firmAddr||''}`),inf(`상    호 : ${D.firm}`),inf(`${D.repTitle==='대표이사'?'대표자':D.repTitle} : ${D.rep}                              (인)`),inf(`전    화 : ${D.tel||''}`)];
 }
 function pgSheet(D){
- const R=D.R,lab=(t,more)=>({t,bf:box(BLUE),cp:C10,...more}),val=(t,more)=>({t,cp:C10,...more});
+ const R=D.R,lab=(t,more)=>({t,bf:box(BLUE),cp:B10,...more}),val=(t,more)=>({t,cp:C10,...more});
  const sig=TBL([10,1,1],[
   [{t:'이 감정평가서는 감정평가에 관한 법규를 준수하고, 감정평가이론에 따라 성실하고 공정하게 작성하였기에 서명 날인합니다.',cs:3,bf:BF({l:'S',r:'S',t:'S'}),cp:C10,pp:{al:'JUSTIFY',l:1400,ls:190},m:[425,1400,900,200]}],
-  [{t:[{t:'감 정 평 가 사',pp:{al:'LEFT',l:2200}},{t:spaced(D.appraiser||'       '),pp:{al:'LEFT',l:2600}}],cs:2,bf:BF({l:'S'}),cp:C10},{t:'(인)',bf:BF({r:'S'}),cp:C10}],
-  [{t:`${D.firm.replace('주식회사','(주)')}    대표            ${spaced(D.rep)}`,cs:2,bf:BF({l:'S',b:'S'}),cp:C10,pp:{al:'LEFT',l:1400},m:[425,425,300,700]},{t:'(인)',bf:BF({r:'S',b:'S'}),cp:C10,m:[425,425,300,700]}]
+  [{t:`감 정 평 가 사      ${spaced(D.appraiser||'○○○')}`,cs:2,bf:BF({l:'S'}),cp:B10,pp:{al:'RIGHT',r:0}},{t:'(인)',bf:BF({r:'S'}),cp:C10}],
+  [{t:`${D.firm.replace('주식회사','(주)')}    ${D.repTitle}            ${spaced(D.rep)}`,cs:2,bf:BF({l:'S',b:'S'}),cp:B10,pp:{al:'RIGHT'},m:[425,425,300,700]},{t:'(인)',bf:BF({r:'S',b:'S'}),cp:C10,m:[425,425,300,700]}]
  ],{nx:900});
  const g=[28,83,159,78,20,100,26,92,42,96],n=D.us.length;
  const amt=`금 ${korAmt(R.tot)}원整 (₩${F(R.tot)})`;
  const sv=String(D.survey||'').split('~').map(s=>dfix(s.trim())).filter(Boolean);
  const rows=[
-  [lab('감정평가액',{cs:2}),{t:amt,cs:8,bf:box(YEL),cp:{s:13},pp:{al:'LEFT',l:200},h:2600}],
+  [lab('감정평가액',{cs:2}),{t:amt,cs:8,bf:box(YEL),cp:{s:12,b:1},pp:{al:'CENTER'},h:2600}],
   [lab('의뢰인',{cs:2}),val(D.client,{cs:3}),lab('평가목적'),val(D.purpose,{cs:4})],
   [lab('제출처',{cs:2}),val(D.submit,{cs:3}),lab('기준가치'),val(D.value,{cs:4})],
   [lab(['소유자','(대상업체명)'],{cs:2}),val(D.owner,{cs:3}),lab('감정평가조건'),val(D.cond,{cs:4})],
@@ -1088,138 +1172,160 @@ function pgSheet(D){
   [lab('(기타참고사항)',{cs:2}),val(fv('etcNote')||'-',{cs:3}),val(ddate(D.base)),val(sv.length?(sv.length>1&&sv[0]!==sv[1]?`${sv[0]} ~\n${sv[1]}`:sv[0]):'-',{cs:3}),val(ddate(D.write))],
   [{t:'',rs:2,bf:box(BLUE)},lab('공          부',{cs:2}),lab('사          정',{cs:4}),lab('감 정 평 가 액',{cs:3})],
   [lab('종  별'),lab('면 적 (수 량) (㎡)'),lab('종  별'),lab('면 적 (수 량) (㎡)',{cs:3}),lab('단  가'),lab('금  액',{cs:2})],
-  [{t:['평','','가','','내','','역'],rs:2,cp:C10},{t:['구분건물'],va:'TOP',cp:C9},{t:[`${n}세대`,'','','','<이'],va:'TOP',cp:C9},{t:['구분건물','','','','하'],va:'TOP',cp:C9},{t:[`${n}세대`,'','','','여'],cs:3,va:'TOP',cp:C9},{t:['-','','','','백>'],va:'TOP',cp:C9},{t:F(R.tot),cs:2,va:'TOP',cp:C9,pp:{al:'RIGHT',ls:130},h:9500}],
-  [{t:'합  계',bf:box(YEL),cp:C10},'','',{t:'',cs:3},'',{t:F(R.tot),cs:2,bf:box(YEL),cp:C11,pp:{al:'RIGHT',ls:130}}],
-  [{t:['심','사','의','견'],cp:C10},{t:[{t:'본인은 이 감정평가서에 제시된 자료를 기준으로 성실하고 공정하게 심사한 결과 이 감정평가 내용이 타당하다고 인정하므로 이에 서명 날인합니다.',pp:{al:'JUSTIFY',l:1400,ls:190,nx:1200}},{t:`심      사      자 : 감 정 평 가 사   ${spaced(D.reviewer||'')}                              (인)`,pp:{al:'LEFT',l:2800}}],cs:9,cp:C10,m:[425,1400,500,500]}]
+  [{t:['평','','가','','내','','역'],rs:2,cp:C10},{t:['구분건물'],va:'TOP',cp:C10},{t:[`${n}세대`,'','','','<이'],va:'TOP',cp:C10},{t:['구분건물','','','','하'],va:'TOP',cp:C10},{t:[`${n}세대`,'','','','여'],cs:3,va:'TOP',cp:C10},{t:['-','','','','백>'],va:'TOP',cp:C10},{t:F(R.tot),cs:2,va:'TOP',cp:C10,pp:{al:'RIGHT',ls:130},h:9500}],
+  [{t:'합  계',bf:box(YEL),cp:B10},{t:'',bf:box(YEL)},{t:'',bf:box(YEL)},{t:'',cs:3,bf:box(YEL)},{t:'',bf:box(YEL)},{t:F(R.tot),cs:2,bf:box(YEL),cp:{s:11,b:1},pp:{al:'RIGHT',ls:130}}],
+  [{t:['심','사','의','견'],cp:C10},{t:[{t:'본인은 이 감정평가서에 제시된 자료를 기준으로 성실하고 공정하게 심사한 결과 이 감정평가 내용이 타당하다고 인정하므로 이에 서명 날인합니다.',pp:{al:'JUSTIFY',l:1400,ls:190,nx:1200}},{t:`심  사  자 :       감 정 평 가 사   ${spaced(D.reviewer||'○○○')}                              (인)`,pp:{al:'LEFT',l:2800}}],cs:9,cp:C10,m:[425,1400,500,500]}]
  ];
- return[pageTitle('(부동산)감정평가표',{s:20,nx:900}),P('',{pp:{nx:300}}),sig,TBL(g,rows,{cp:C10,h:1900})];
+ return[pageTitle('(구분건물)감정평가표',{nx:900}),P('',{pp:{nx:200}}),sig,TBL(g,rows,{cp:C10,h:1900})];
+}
+const SUBN={'아파트':'아파트','연립다세대':'연립·다세대','오피스텔':'오피스텔'};
+function tqBasisDefault(){
+ if(S.type!=='res')return'한국부동산원 발표 상업용부동산 임대동향조사의 자본수익률';
+ const sub=SUBN[fv('subType')]||'아파트',a=((S.mode==='multi'?fv('jibun2'):fv('jibun'))||'').split(/\s+/);
+ const sd=(a[0]||'').replace(/특별자치시|특별자치도|특별시|광역시|도$/,'').replace(/^충청북$/,'충북').replace(/^충청남$/,'충남').replace(/^전라북$/,'전북').replace(/^전라남$/,'전남').replace(/^경상북$/,'경북').replace(/^경상남$/,'경남').replace(/^전북특별자치$/,'전북');
+ const sg=a.slice(1).filter(w=>/(시|군|구)$/.test(w)).join(' ');
+ return`한국부동산원 발표 “${sub} 매매가격지수” [${[sd||'○○',sg||'○○구'].join(' ')}]`;
 }
 function pgOpinion(D){
- const R=D.R,res=S.type==='res',x=[],sel=R.sel,base=D.base,unitsTxt=D.us.length>1?`${D.us[0].full} 외 ${D.us.length-1}개호`:D.u0.full;
+ const R=D.R,x=[],sel=R.sel,base=D.base,unitsTxt=D.us.length>1?`${D.us[0].full} 외 ${D.us.length-1}개호`:D.u0.full;
+ /* Ⅰ */
  x.push(pageTitle(T_OP),h1('Ⅰ. 감정평가 개요'));
- x.push(h2('1. 감정평가 목적'),body(`본건은 ${D.addrDong} 소재 ${fv('loc')?fv('loc')+' 인근에 위치하는':''} 구분건물 ${D.us.length}세대(${D.bn} ${unitsTxt})로 ${D.purpose} 목적의 감정평가임.`.replace(/\s+/g,' ')));
+ x.push(h2('1. 감정평가 목적'),body(`본건은 ${D.addrDong} 소재 ${fv('loc')?fv('loc')+' 인근에 위치하는':''} 구분건물 ${D.us.length}세대(${[D.bn,unitsTxt].filter(Boolean).join(' ')})로 ${D.purpose} 목적의 감정평가임.`.replace(/\s+/g,' ')));
  x.push(h2('2. 기준가치 및 감정평가조건'),h3('가. 기준가치'),body(D.value==='시장가치'?'「감정평가에 관한 규칙」 제5조 제1항에 따라 시장가치를 기준으로 감정평가하되, 감정평가목적을 고려하여 감정평가액을 결정하였음.':`「감정평가에 관한 규칙」 제5조 제2항에 따라 ${D.value}를 기준으로 감정평가하였음.`),
   h3('나. 감정평가조건'),body(!D.cond||D.cond==='-'?'해당사항 없음.':D.cond));
  const why=fv('baseWhy'),whyTxt=why==='현장조사완료일인'?'제9조 제2항에 의거 가격조사완료일인':why==='귀 제시일인'?'제9조 제2항 단서에 의거 귀 제시일인':why==='의뢰일인'?'제9조 제2항 단서에 의거 의뢰인이 제시한 의뢰일인':'제9조 제2항에 의거';
  const sv=String(D.survey||'').split('~').map(s=>s.trim()).filter(Boolean),svTxt=sv.length>1&&dfix(sv[0])!==dfix(sv[1])?`${kdate(sv[0])}부터 ${kdate(sv[1])}까지`:kdate(sv[0]||D.base);
  x.push(h2('3. 기준시점 및 실지조사기간'),h3('가. 기준시점'),body(`본건의 기준시점은 「감정평가에 관한 규칙」 ${whyTxt} ${kdate(base)}로 하였음.`),h3('나. 실지조사기간'),body(`본건에 대하여 ${svTxt}에 실지조사를 하여 대상물건을 확인하였음.`));
  const tax=/상속|증여/.test(D.purpose+fv('kindEv'));
- x.push(h2('4. 감정평가 법적 근거 및 방법'),h3('가. 감정평가 법적 근거'),body(`본건은 「감정평가 및 감정평가사에 관한 법률」, 「감정평가에 관한 규칙」${tax?', 「상속세 및 증여세법」':''} 등 관련 규정 및 감정평가 제 이론에 의거하였음.`));
- const RL={s:9.5},rule=t=>({t,cp:RL,pp:{al:'JUSTIFY',ls:150}});
- x.push(h3('나. 감정평가 관련 규정(감정평가에 관한 규칙)'),TBL([1,4],[
-  [{t:['제7조','개별물건기준','원칙 등'],bf:box(BLUE),cp:RL},{t:['① 감정평가는 대상물건마다 개별로 하여야 한다.','② 둘 이상의 대상물건이 일체로 거래되거나 대상물건 상호 간에 용도상 불가분의 관계가 있는 경우에는 일괄하여 감정평가할 수 있다.','③ 하나의 대상물건이라도 가치를 달리하는 부분은 이를 구분하여 감정평가할 수 있다.','④ 일체로 이용되고 있는 대상물건의 일부분에 대하여 감정평가하여야 할 특수한 목적이나 합리적인 이유가 있는 경우에는 그 부분에 대하여 감정평가할 수 있다.'].map(rule)}],
-  [{t:['제11조','감정평가방식'],bf:box(BLUE),cp:RL},{t:['감정평가법인등은 다음 각 호의 감정평가방식에 따라 감정평가를 한다.','1. 원가방식: 원가법 및 적산법 등 비용성의 원리에 기초한 감정평가방식','2. 비교방식: 거래사례비교법, 임대사례비교법 등 시장성의 원리에 기초한 감정평가방식 및 공시지가기준법','3. 수익방식: 수익환원법 및 수익분석법 등 수익성의 원리에 기초한 감정평가방식'].map(rule)}],
-  [{t:['제12조','감정평가방법의','적용 및','시산가액 조정'],bf:box(BLUE),cp:RL},{t:['① 감정평가법인등은 제14조부터 제26조까지의 규정에서 대상물건별로 정한 감정평가방법(이하 "주된 방법"이라 한다)을 적용하여 감정평가하여야 한다. 다만, 주된 방법을 적용하는 것이 곤란하거나 부적절한 경우에는 다른 감정평가방법을 적용할 수 있다.','② 감정평가법인등은 대상물건의 감정평가액을 결정하기 위하여 제1항에 따라 어느 하나의 감정평가방법을 적용하여 산정(算定)한 가액[이하 "시산가액(試算價額)"이라 한다]을 제11조 각 호의 감정평가방식 중 다른 감정평가방식에 속하는 하나 이상의 감정평가방법(이 경우 공시지가기준법과 그 밖의 비교방식에 속한 감정평가방법은 서로 다른 감정평가방식에 속한 것으로 본다)으로 산출한 시산가액과 비교하여 합리성을 검토하여야 한다. 다만, 대상물건의 특성 등으로 인하여 다른 감정평가방법을 적용하는 것이 곤란하거나 불필요한 경우에는 그러하지 아니하다.','③ 감정평가법인등은 제2항에 따른 검토 결과 제1항에 따라 산출한 시산가액의 합리성이 없다고 판단되는 경우에는 주된 방법 및 다른 감정평가방법으로 산출한 시산가액을 조정하여 감정평가액을 결정할 수 있다.'].map(rule)}],
-  [{t:['제16조','토지와 건물의','일괄감정평가'],bf:box(BLUE),cp:RL},{t:[rule('감정평가법인등은 「집합건물의 소유 및 관리에 관한 법률」에 따른 구분소유권의 대상이 되는 건물부분과 그 대지사용권을 일괄하여 감정평가하는 경우 등 제7조 제2항에 따라 토지와 건물을 일괄하여 감정평가할 때에는 거래사례비교법을 적용하여야 한다. 이 경우 감정평가액은 합리적인 기준에 따라 토지가액과 건물가액으로 구분하여 표시할 수 있다.')]}]
- ],{w:IW}));
- x.push(h3('다. 감정평가 방법 적용'),
-  item('1) 대상물건은 건물부분과 그 대지사용권이 일체로 거래되는 구분건물로서, 「감정평가에 관한 규칙」 제7조 제2항 및 제12조, 제16조에 따라 구분소유권의 대상이 되는 건물부분과 그 대지사용권을 일괄하여 거래사례비교법을 주된 방법으로 감정평가하였음.',1900,-1300),
-  item('2) 대상물건은 구분건물로서, 대상물건의 특성을 고려한 다른 감정평가방법의 적용이 용이하지 않으므로, 인근 유사물건의 시세수준, 경매통계분석 등 기타자료 등을 종합 참작하되 주된 감정평가방법으로 가격을 결정하였음.',1900,-1300));
- const oth=[];
- if(fv('inner')!=='내부 확인')oth.push('본건 현장조사시 이해관계인의 폐문 부재 등으로 인해 내부를 조사하지 못하여 외부 관찰 및 탐문 등에 의하여 유사 건물의 일반적·평균적인 상태를 상정하여 평가하였으니 귀 업무에 참고하시기 바람.');
- oth.push('본건의 소재지, 동·호, 면적 등은 귀 의뢰, 제시목록 및 공부서류(등기사항전부증명서, 집합건축물대장 등)에 의거하였음.');
- oth.push(`본건은 ${D.purpose} 목적의 감정평가로서, 본래의 목적 이외의 다른 용도(담보 등)로는 이용할 수 없음.`);
+ x.push(NP(),h2('4. 감정평가 법적 근거 및 방법'),h3('가. 감정평가 법적 근거'),body(`본건은 「감정평가 및 감정평가사에 관한 법률」, 「감정평가에 관한 규칙」${tax?', 「상속세 및 증여세법」':''} 등 관련 규정 및 감정평가 제 이론에 의거하였음.`));
+ const RL={s:9.5},rule=t=>({t,cp:RL,pp:{al:'JUSTIFY',ls:150}}),RH=t=>({t,bf:box(BLUE),cp:RL});
+ x.push(h3('나. 감정평가 관련 규정(감정평가에 관한 규칙)'),OT([1,4],[
+  [RH(['제7조','개별물건기준','원칙 등']),{t:['① 감정평가는 대상물건마다 개별로 하여야 한다.','② 둘 이상의 대상물건이 일체로 거래되거나 대상물건 상호 간에 용도상 불가분의 관계가 있는 경우에는 일괄하여 감정평가할 수 있다.','③ 하나의 대상물건이라도 가치를 달리하는 부분은 이를 구분하여 감정평가할 수 있다.','④ 일체로 이용되고 있는 대상물건의 일부분에 대하여 감정평가하여야 할 특수한 목적이나 합리적인 이유가 있는 경우에는 그 부분에 대하여 감정평가할 수 있다.'].map(rule)}],
+  [RH(['제11조','감정평가방식']),{t:['감정평가법인등은 다음 각 호의 감정평가방식에 따라 감정평가를 한다.','1. 원가방식: 원가법 및 적산법 등 비용성의 원리에 기초한 감정평가방식','2. 비교방식: 거래사례비교법, 임대사례비교법 등 시장성의 원리에 기초한 감정평가방식 및 공시지가기준법','3. 수익방식: 수익환원법 및 수익분석법 등 수익성의 원리에 기초한 감정평가방식'].map(rule)}],
+  [RH(['제12조','감정평가방법의','적용 및','시산가액 조정']),{t:['① 감정평가법인등은 제14조부터 제26조까지의 규정에서 대상물건별로 정한 감정평가방법(이하 "주된 방법"이라 한다)을 적용하여 감정평가하여야 한다. 다만, 주된 방법을 적용하는 것이 곤란하거나 부적절한 경우에는 다른 감정평가방법을 적용할 수 있다.','② 감정평가법인등은 대상물건의 감정평가액을 결정하기 위하여 제1항에 따라 어느 하나의 감정평가방법을 적용하여 산정(算定)한 가액[이하 "시산가액(試算價額)"이라 한다]을 제11조 각 호의 감정평가방식 중 다른 감정평가방식에 속하는 하나 이상의 감정평가방법(이 경우 공시지가기준법과 그 밖의 비교방식에 속한 감정평가방법은 서로 다른 감정평가방식에 속한 것으로 본다)으로 산출한 시산가액과 비교하여 합리성을 검토하여야 한다. 다만, 대상물건의 특성 등으로 인하여 다른 감정평가방법을 적용하는 것이 곤란하거나 불필요한 경우에는 그러하지 아니하다.','③ 감정평가법인등은 제2항에 따른 검토 결과 제1항에 따라 산출한 시산가액의 합리성이 없다고 판단되는 경우에는 주된 방법 및 다른 감정평가방법으로 산출한 시산가액을 조정하여 감정평가액을 결정할 수 있다.'].map(rule)}],
+  [RH(['제16조','토지와 건물의','일괄감정평가']),{t:[rule('감정평가법인등은 「집합건물의 소유 및 관리에 관한 법률」에 따른 구분소유권의 대상이 되는 건물부분과 그 대지사용권을 일괄하여 감정평가하는 경우 등 제7조 제2항에 따라 토지와 건물을 일괄하여 감정평가할 때에는 거래사례비교법을 적용하여야 한다. 이 경우 감정평가액은 합리적인 기준에 따라 토지가액과 건물가액으로 구분하여 표시할 수 있다.')]}]
+ ],{h:1500}));
+ x.push(NP(),h3('다. 감정평가 방법 적용'),
+  item('1) 대상물건은 건물부분과 그 대지사용권이 일체로 거래되는 구분건물로서, 「감정평가에 관한 규칙」 제7조 제2항 및 제12조, 제16조에 따라 구분소유권의 대상이 되는 건물부분과 그 대지사용권을 일괄하여 거래사례비교법을 주된 방법으로 감정평가하였음.'),
+  item('2) 대상물건은 구분건물로서, 대상물건의 특성을 고려한 다른 감정평가방법의 적용이 용이하지 않으므로, 인근 유사물건의 시세수준, 경매통계분석 등 기타자료 등을 종합 참작하되 주된 감정평가방법으로 가격을 결정하였음.'));
+ const oth=['본건의 소재지, 동·호, 면적 등은 귀 의뢰, 제시목록 및 공부서류(등기사항전부증명서, 집합건축물대장 등)에 의거하였음.',`본건은 ${D.purpose} 목적의 감정평가로서, 본래의 목적 이외의 다른 용도(담보 등)로는 이용할 수 없음.`];
+ const inner=fv('inner');
+ if(/요청/.test(inner))oth.push('본건의 내부구조 등은 의뢰인의 요청에 따라 생략하였으며, 현장조사 및 공부, 외부관찰, 동유형의 표준적 이용상황 등을 기준으로 감정평가하였음.');
+ else if(inner!=='내부 확인')oth.push('본건 현장조사시 이해관계인의 폐문 부재 등으로 인해 내부를 조사하지 못하여 외부 관찰 및 탐문 등에 의하여 유사 건물의 일반적·평균적인 상태를 상정하여 평가하였으니 귀 업무에 참고하시기 바람.');
  fv('others').split('\n').map(t=>t.trim()).filter(Boolean).forEach(t=>oth.push(t));
- x.push(h2('5. 그 밖의 사항'),...oth.map((t,i)=>item(`${'가나다라마바사아자차'[i]}. ${t}`,1300,-1300)));
- /* II */
- x.push(pageTitle(T_OP,{brk:1}),h1('Ⅱ. 대상물건 개요'),h2('1. 물건 개요'),h3('- 건물 개요'));
- const L=t=>({t,bf:box(BLUE),cp:C10}),V=(t,cs)=>({t,cs,cp:C10}),H=t=>({t,bf:box(BLUE),cp:C10});
- x.push(TBL([1.1,2.2,1.4,1.9],[
+ x.push(h2('5. 그 밖의 사항'),...oth.map((t,i)=>item(`${'가나다라마바사아자차'[i]}. ${t}`,1300,-1100)));
+ /* Ⅱ */
+ x.push(NP(),h1('Ⅱ. 대상물건 개요'),h2('1. 물건 개요'),h3('- 건물 개요'));
+ const L=t=>({t,bf:box(BLUE),cp:B10}),V=(t,cs)=>({t,cs,cp:C10});
+ x.push(OT([7815,15630,9946,13499],[
   [L('소 재 지'),V(D.addr+(fv('road')&&!D.multi?`\n[도로명주소 : ${fv('road')}]`:''),3)],
-  [L('건물명칭'),V([D.bn,D.us.length===1&&D.u0.dong?je(D.u0.dong,'동'):''].filter(Boolean).join(' '),3)],
+  [L('건물명칭'),V([D.bn,D.us.length===1&&D.u0.dong?je(D.u0.dong,'동'):''].filter(Boolean).join(' ')||'-',3)],
   [L('건물 구조'),V(D.struct),L('건물 층수'),V(D.floorsTxt)],
   [L('대지면적'),V(fv('siteArea')?n2(fv('siteArea'),1)+'㎡':'-'),L('건물 연면적'),V(fv('gfa')?n2(fv('gfa'),2)+'㎡':'-')],
   [L('주용도'),V(fv('useT')||D.use),L('호수/세대수'),V(fv('scale')||'-')],
   [L('용도지역'),V(fv('zone')||'-'),L('사용승인일자'),V(fv('approve')?dfix(fv('approve'))+'.':'-')]
- ],{w:IW,h:1900}));
+ ]));
  x.push(h3('- 평가 대상물건 개요'));
- x.push(TBL([0.8,1.2,1.1,1.1,1.1,1,1.1,1.8,0.9],[
+ x.push(OT([3714,5571,5106,5106,5106,4642,5106,8356,4183],[
   [H('기호'),H(['동','층·호']),H(['전유면적','(㎡)']),H(['공용면적','(㎡)']),H(['공급면적','(㎡)']),H(['전용율','(%)']),H(['대지권','(㎡)']),H('공부상 용도'),H('비고')],
   ...D.us.map(u=>{const sup=u.ex+(u.co||0);return[u.sym,[je(u.dong,'동'),je(u.floor,'층').replace('제',''),String(u.ho||'').replace(/^제/,'')].filter(Boolean),String(u.ex0||u.ex),u.co?String(u.co):'-',u.co?String(+sup.toFixed(4)):'-',u.co?(u.ex/sup*100).toFixed(2):'-',String(u.land||'-'),D.use,'-'].map(t=>({t,cp:C10}))})
- ],{w:IW,h:1900}),note('※ 공용면적은 집합건축물대장상의 공용부분(구분-주)를 합산한 면적임.'));
- /* III */
- x.push(pageTitle(T_OP,{brk:1}),h1('Ⅲ. 거래사례비교법에 의한 시산가액'),h2('1. 평가개요'),
+ ]),note('※ 공용면적은 집합건축물대장상의 공용부분(구분-주)를 합산한 면적임.'));
+ /* Ⅲ */
+ x.push(NP(),h1('Ⅲ. 거래사례비교법에 의한 시산가액'),h2('1. 평가개요'),
   body('거래사례비교법은 대상물건과 가치형성요인이 같거나 비슷한 물건의 거래사례와 비교하여 대상물건의 현황에 맞게 사정보정, 시점수정, 가치형성요인비교 등의 과정을 거쳐 대상물건의 가액을 산정하는 방법임.'),
-  TBL([1],[[{t:'대상물건 평가액 = 비교사례 거래단가 × 사정보정 × 시점수정 × 가치형성요인비교 × 면적',bf:BF({t:'S',b:'S'}),cp:C10,pp:{al:'LEFT',ls:130},h:1700}]],{w:IW-600}));
+  TBL([1],[[{t:'대상물건 평가액 = 비교사례 거래단가 × 사정보정 × 시점수정 × 가치형성요인비교 × 면적',bf:BF({t:'S',b:'S'}),cp:C11,pp:{al:'CENTER',ls:130},h:1800}]],{w:IW-600}));
  x.push(h2('2. 감정평가에 참고한 가격자료'),h3('가. 인근 매매사례'),src('[출처: 등기사항전부증명서, 감정평가정보체계 등]'));
  const caseRow=c=>[`#${c.i+1}`,[c.loc,c.bn].filter(Boolean),String(c.dfh||'').split(/[\/\s]+/).filter(Boolean),String(c.ex),F(N(c.price)),c.raw?F(c.raw):'-',dfix(c.date)].map(t=>({t,cp:C10}));
- const caseHead=[H('기호'),H(['소재지','건물명']),H('동·층·호'),H(['전유','면적','(㎡)']),H(['매매금액','(원)']),H(['사례단가','(원/㎡)']),H('거래시점')],caseW=[0.8,1.9,1.5,1,1.7,1.5,1.4];
- x.push(R.cs.length?TBL(caseW,[caseHead,...R.cs.map(caseRow)],{w:IW,h:2600}):body('해당 사례 없음.'));
- x.push(h3('나. 인근 유사부동산 시세수준'),TBL([1,2,2],[[H('구 분'),H('시세수준'),H('비 고')],[{t:D.use,cp:C10},{t:fv('lvlLo')?[`약 @${fv('lvlLo')} ~ @${fv('lvlHi')} 원/㎡`,`(${fv('lvlBy')||'전유면적'} 기준)`]:'-',cp:C10},{t:fv('lvlNote')||'건축년도, 입지, 전유면적의 크기, 층별, 위치별 효용 등에 따라 가격 차이 있음',cp:C10,pp:{al:'JUSTIFY',ls:140}}]],{w:IW,h:1900}));
- x.push(h3('다. 대상물건 매매내역'),P('■ 최근 3년이내 매매내역',{cp:C11,pp:{al:'LEFT',l:1300,pv:300,nx:100}}),src('[출처: 등기사항전부증명서]'),
-  TBL([1,1.6,2,1.6],[[H('기호'),H('매매일자'),H(['매매가격','(원)']),H('비 고')],['가',fv('selfDate')?dfix(fv('selfDate')):'-',fv('selfPrice')?F(N(fv('selfPrice'))):'해당없음',fv('selfNote')||'-'].map(t=>({t,cp:C10}))],{w:IW,h:1900}));
- x.push(h2('3. 거래사례비교법에 의한 시산가액'),h3('가. 비교사례 선정'),body('상기의 인근지역 내에 위치한 최근의 거래사례로서, 대상물건과 용도지역, 위치적·물적 유사성 등 비교가능성이 높다고 판단되는 아래의 거래사례를 비교사례로 선정함.'),src('[출처: 등기사항전부증명서]'));
- x.push(sel.length?TBL(caseW,[caseHead,...sel.map(caseRow)],{w:IW,h:2600}):body('선정된 사례 없음.'));
+ const caseHead=[H('기호'),H(['소재지','건물명']),H('동·층·호'),H(['전유','면적','(㎡)']),H(['매매금액','(원)']),H(['사례단가','(원/㎡)']),H('거래시점')],caseW=[3827,9090,7177,4784,8133,7177,6702];
+ x.push(R.cs.length?OT(caseW,[caseHead,...R.cs.map(caseRow)],{h:2600}):body('해당 사례 없음.'));
+ x.push(NP(),h3('나. 인근 유사부동산 시세수준'),OT([1,2,2],[[H('구 분'),H('시세수준'),H('비 고')],[{t:D.use,cp:C10},{t:fv('lvlLo')?[`약 @${fv('lvlLo')} ~ @${fv('lvlHi')} 원/㎡`,`(${fv('lvlBy')||'전유면적'} 기준)`]:'-',cp:C10},{t:fv('lvlNote')||'건축년도, 입지, 전유면적의 크기, 층별, 위치별 효용 등에 따라 가격 차이 있음',cp:C10,pp:{al:'JUSTIFY',ls:140}}]]));
+ /* 다. 감정평가사례 (평가전례) */
+ x.push(h3('다. 감정평가사례'),src('[출처: 감정평가정보체계 등]'));
+ const ps=S.prec.filter(p=>p.loc||p.amt||p.up),CIR='①②③④⑤⑥⑦⑧⑨⑩';
+ if(ps.length){const pr=[[H('기호',{rs:2}),H('소재지',{rs:2}),H('동/층/호수',{rs:2}),H(['전유면적','(㎡)'],{rs:2}),H('감정평가액(원)'),H('기준시점'),H(['감정평가','목적'],{rs:2})],[H('(원/전유면적㎡)'),H('사용승인일')]];
+  ps.forEach((p,i)=>{const amt=N(p.amt),ex=N(p.ex),up=N(p.up)||(amt&&ex?Math.round(amt/ex):0);
+   pr.push([{t:CIR[i]||String(i+1),rs:2},{t:[p.loc,p.bn].filter(Boolean),rs:2},{t:p.dfh||'-',rs:2},{t:p.ex||'-',rs:2},amt?F(amt):'-',ddate(p.date),{t:p.purpose||'-',rs:2}]);
+   pr.push([up?`(약 ${F(Math.round(up/100000)*100000)})`:'-',p.approve?ddate(p.approve):'-'])});
+  x.push(OT([3600,7600,7600,5200,9200,7400,6290],pr,{h:1500}));
+ }else x.push(body('해당사항 없음.'));
+ if(fv('selfDate')||fv('selfPrice')){
+  x.push(h3('라. 대상물건 매매내역'),src('[출처: 등기사항전부증명서]'),
+   OT([1,1.6,2,1.6],[[H('기호'),H('매매일자'),H(['매매가격','(원)']),H('비 고')],[D.u0.sym||'가',fv('selfDate')?dfix(fv('selfDate')):'-',fv('selfPrice')?F(N(fv('selfPrice'))):'해당없음',fv('selfNote')||'-'].map(t=>({t,cp:C10}))]));
+ }
+ /* 3. 시산가액 */
+ x.push(NP(),h2('3. 거래사례비교법에 의한 시산가액'),h3('가. 비교사례 선정'),body('상기의 인근지역 내에 위치한 최근의 거래사례로서, 대상물건과 용도지역, 위치적·물적 유사성 등 비교가능성이 높다고 판단되는 아래의 거래사례를 비교사례로 선정함.'),src('[출처: 등기사항전부증명서]'));
+ x.push(sel.length?OT(caseW,[caseHead,...sel.map(caseRow)],{h:2600}):body('선정된 사례 없음.'));
  x.push(h3('나. 사정보정'),body(sel.every(c=>c.sjv===1)?'인근지역 내 유사물건의 거래가격수준 등을 고려할 때, 비교사례는 매도자와 매수자 사이의 정상적인 거래사례로 판단되어 별도 사정보정요인은 없음. (1.000)':`비교사례의 거래 사정을 고려하여 사정보정치를 적용하였음. (${sel.map(c=>`#${c.i+1}: ${c.sjv.toFixed(3)}`).join(', ')})`));
- const basis=fv('tqBasis')||(res?'한국부동산원 발표 “아파트 매매가격지수”':'한국부동산원 발표 상업용부동산 임대동향조사의 자본수익률');
- x.push(h3('다. 시점수정'),body(`일반적으로 구분건물의 경우 용도에 따라 각 용도의 특성에 맞는 시점수정치를 적용하나, 본건의 경우 구분건물로서 대상물건의 특성 및 가격추이를 잘 반영하고 있는 ${basis}를 적용하여 시점수정치로 산정하였음.`));
+ const basis=fv('tqBasis')||tqBasisDefault();
+ x.push(NP(),h3('다. 시점수정'),body(S.type==='res'?`일반적으로 구분건물의 경우 용도에 따라 각 용도의 특성에 맞는 시점수정치를 적용하나, 본건의 경우 구분건물로서 대상물건의 특성 및 가격추이를 잘 반영하고 있는 ${basis}를 적용하여 시점수정치로 산정하였음.`:`본건은 비주거용 구분건물로서 대상물건의 특성 및 가격추이를 잘 반영하고 있는 ${basis}을 적용하여 시점수정치로 산정하였음.`));
  const tsym=c=>sel.length===1?(D.u0.sym||'가'):`#${c.i+1}`;
- if(sel.length)x.push(TBL([0.8,1.4,1.2,4.2],[[H('기호'),H('산정기간'),H('시점수정치'),H('산정내역')],...sel.map(c=>{const per=c.tqPer?c.tqPer.split('~'):[c.date,base];
+ if(sel.length)x.push(OT([4935,8637,7403,25915],[[H('기호'),H('산정기간'),H('시점수정치'),H('산정내역')],...sel.map(c=>{const per=c.tqPer?c.tqPer.split('~'):[c.date,base];
   const det=c.tqText&&c.tqText.trim()?c.tqText.split('\n').map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim()):[basis,`거래사례의 거래시점 : ${ddate(c.date)}`,`본건평가의 기준시점 : ${ddate(base)}`,`적용 시점수정치 : ${c.tqv.toFixed(5)}`];
-  return[{t:tsym(c),cp:C10},{t:[ddate(per[0]),'~',ddate(per[1])],cp:C10},{t:c.tqv.toFixed(5),cp:C10},{t:det,cp:{s:9.5},pp:{al:'LEFT',ls:140}}]})],{w:IW,h:1900}));
- x.push(h3('라. 가치형성요인 비교'));
- const F95={s:9.5},grp=(name,items)=>items.map((t,i)=>i===0?[{t:name,rs:items.length,cp:F95},{t,cp:F95}]:[{t,cp:F95}]);
- const FI=FACITEMS[facT()];
- const nj=t=>P(t,{cp:{s:9.5},pp:{al:'JUSTIFY',l:1300,ls:170,nx:120}});
- x.push(nj(`※ “단지외부요인”은 단지를 하나의 부동산으로 보고 단지의 가격수준에 영향을 미치는 요인, “단지내부요인”은 대상이 속한 건물 전체를 기준으로 물건의 가격수준에 영향을 미치는 요인, “호별요인”은 호별 물건에 직접적인 영향을 미치는 층별·위치별·향별 효용 등의 요인, “기타요인”은 참고적으로 아래와 같은 항목 등이 해당하나 담보평가 시 안정선 등을 고려하여 제한적으로 적용함.`),
-  nj(`- 기타요인(${facT()}) : ${FACETC[facT()]}`));
- x.push(TBL([1.4,3.4],[[{t:'구 분',cs:2,bf:box(BLUE),cp:F95}],[{t:'조 건',bf:box(BLUE),cp:F95},{t:'세 부 항 목',bf:box(BLUE),cp:F95}],...FI.flatMap(([n,its])=>grp(n,its))],{w:IW,h:1250}));
- const sy=D.u0.sym||'가';
- sel.forEach(c=>{
-  x.push(P(`■ 기호(${sy}) / 사례 #${c.i+1}`,{cp:C11,pp:{al:'LEFT',l:1300,pv:500,nx:150}}));
-  const B=t=>({t,cs:2,bf:box(BLUE),cp:C10,pp:{al:'LEFT',l:300,ls:150}}),r2=k=>[{t:`(${sy})`,cp:C10},{t:String(c[k+'N']||facWord(k,c[k+'v'])).split('\n'),cp:C10,pp:{al:'JUSTIFY',ls:160}}];
-  const rows=[[H('기호'),H('비교내역')],[B('● 단지 외부 요인')],r2('f1'),[B('● 단지 내부 요인')],r2('f2'),[B('● 호별 요인')],r2('f3')];
-  if(c.f4v!==1||c.f4N)rows.push([B('● 기타 요인')],r2('f4'));
-  x.push(TBL([1.4,3.4],rows,{w:IW,h:2000}));
+  return[{t:tsym(c),cp:C10},{t:[ddate(per[0]),'~',ddate(per[1])],cp:C10},{t:c.tqv.toFixed(5),cp:C10},{t:det,cp:{s:9.5},pp:{al:'LEFT',ls:140}}]})]));
+ /* 라. 가치형성요인 비교: 사례마다 한 표 (조건·세부항목·격차율·비고) */
+ const F95={s:9.5},FI=FACITEMS[facT()],sy=D.u0.sym||'가',KEYS4=['f1','f2','f3','f4'];
+ sel.forEach((c,si)=>{
+  if(si===0)x.push(NP(),h3('라. 가치형성요인 비교'));else x.push(NP());
+  x.push(P(`■ 기호(${sy}) / 사례 #${c.i+1}`,{cp:C11,pp:{al:'LEFT',l:1300,pv:100,nx:200,kn:1}}));
+  const rows=[[{t:'구 분',cs:2,bf:box(BLUE),cp:{s:9.5,b:1}},{t:'격차율',rs:2,bf:box(BLUE),cp:{s:9.5,b:1}},{t:'비 고',rs:2,bf:box(BLUE),cp:{s:9.5,b:1}}],[{t:'조 건',bf:box(BLUE),cp:{s:9.5,b:1}},{t:'세 부 항 목',bf:box(BLUE),cp:{s:9.5,b:1}}]];
+  FI.forEach(([nm,its],gi)=>{const k=KEYS4[gi],v=c[k+'v'],why=String(c[k+'N']||facWord(k,v)).split('\n');
+   its.forEach((t,ii)=>rows.push(ii===0?[{t:nm,rs:its.length,cp:F95},{t,cp:F95},{t:v.toFixed(3),rs:its.length,cp:F95},{t:why,rs:its.length,cp:F95,pp:{al:'CENTER',ls:150}}]:[{t,cp:F95}]))});
+  rows.push([{t:'개별요인 비교치',cs:2,bf:box(BLUE),cp:{s:9.5,b:1}},{t:c.fxv.toFixed(3),cs:2,bf:box(BLUE),cp:{s:9.5,b:1}}]);
+  x.push(OT([8400,20990,6000,11500],rows,{h:1250}));
+  if(si===sel.length-1)x.push(P(`※ “단지외부요인”은 단지의 가격수준에 영향을 미치는 요인, “단지내부요인”은 대상이 속한 건물 전체를 기준으로 가격수준에 영향을 미치는 요인, “호별요인”은 층별·위치별·향별 효용 등 호별 물건에 직접 영향을 미치는 요인이며, “기타요인”(${facT()})은 ${FACETC[facT()]}이 해당하나 담보평가 시 안정선 등을 고려하여 제한적으로 적용함.`,{cp:{s:9},pp:{al:'JUSTIFY',l:600,pv:150,ls:160}}));
  });
- if(sel.length)x.push(P(`■ 기호(${sy}) 가치형성요인`,{cp:C11,pp:{al:'LEFT',l:1300,pv:500,nx:150}}),TBL([1,1,1,1,1,1.2,0.8],[[H('기호'),H(['단지','외부요인']),H(['단지','내부요인']),H('호별요인'),H('기타요인'),H(['개별요인비','교치']),H('비고')],
-   ...sel.map(c=>[`#${c.i+1}`,c.f1v.toFixed(3),c.f2v.toFixed(3),c.f3v.toFixed(3),c.f4v.toFixed(3),c.fxv.toFixed(3),'-'].map(t=>({t,cp:C10})))],{w:IW,h:2000}));
- const area=D.us.reduce((a,u)=>a+u.ex,0),F95c=t=>({t,cp:F95});
- x.push(h3('마. 거래사례비교법에 의한 시산가액'));
- const sRows=[[H('기호'),H(['사례단가','(원/㎡)']),H(['사정','보정']),H(['시점','수정']),H(['가치','형성','요인']),H(['산정단가','(원/㎡)']),H(['전유','면적','(㎡)']),H(['산출가액','(원)']),H(['시산가액','(원)'])],
-  ...sel.map(c=>[`#${c.i+1}`,F(c.raw),c.sjv.toFixed(3),c.tqv.toFixed(5),c.fxv.toFixed(3),F(c.adj),String(+area.toFixed(4)),F(c.adj*area),sel.length===1?F(R.tot):'-'].map(F95c))];
- if(sel.length>1)sRows.push([{t:'결정',cp:{s:9.5,b:1}},{t:`선정 사례 ${fv('upMode')==='med'?'중앙값':fv('upMode')==='man'?'(직접 결정)':'평균'}`,cs:4,cp:F95},{t:F(R.up),cp:{s:9.5,b:1}},F95c(String(+area.toFixed(4))),F95c(F(R.up*area)),{t:F(R.tot),cp:{s:9.5,b:1}}]);
- x.push(sel.length?TBL([0.7,1.2,0.8,1,0.8,1.2,0.9,1.5,1.5],sRows,{w:IW,h:2000}):body('선정된 사례가 없어 산정할 수 없음.'),note(`※ 시산가액은 ${rndNote()}하여 처리하였음.`));
- /* IV */
- x.push(pageTitle(T_OP,{brk:1}),h1('Ⅳ. 감정평가액 결정'),body('상기 거래사례비교법에 의한 시산가액은 인근 유사부동산의 참고가격 자료(거래시세 수준, 감정평가사례, 경매통계 등)에 의하여 합리성이 인정되는 바, 거래사례비교법에 의한 시산가액을 대상 부동산의 감정평가액으로 결정하였음.',900));
+ if(!sel.length)x.push(NP(),h3('라. 가치형성요인 비교'),body('선정된 사례가 없어 비교할 수 없음.'));
+ /* 마. 산출단가 선정 / 바. 비준가액 */
+ const F95c=t=>({t,cp:F95}),mode=fv('upMode');
+ const uRows=[[H('기호'),H(['사례단가','(원/㎡)']),H('사정보정'),H('시점수정'),H('가치형성요인'),H(['적용단가','(원/㎡)'])],
+  ...sel.map(c=>[`#${c.i+1}`,F(c.raw),c.sjv.toFixed(3),c.tqv.toFixed(5),c.fxv.toFixed(3),F(Math.round(c.adj))].map(F95c))];
+ if(sel.length>1||mode==='man')uRows.push([{t:'결 정',cp:{s:9.5,b:1},bf:box(BLUE)},{t:mode==='man'?'직접 결정':`선정 사례 ${mode==='med'?'중앙값':'평균'}`,cs:4,cp:F95,bf:box(BLUE)},{t:F(R.up),cp:{s:9.5,b:1},bf:box(BLUE)}]);
+ x.push(NP(),h3('마. 산출단가 선정'),sel.length?OT([4890,9000,7000,7000,9000,10000],uRows):body('선정된 사례가 없어 산정할 수 없음.'));
+ const vRows=[[H('기호'),H(['전유면적','(㎡)']),H(['적용단가','(원/㎡)']),H(['산정금액','(원)']),H(['감정평가액','(원)'])],
+  ...D.us.map(u=>[`(${u.sym})`,String(u.ex),F(Math.round(R.up*(u.ix||1))),F(Math.round(u.raw)),F(u.val)].map(F95c))];
+ if(D.us.length>1)vRows.push([{t:'합 계',cs:3,cp:{s:9.5,b:1},bf:box(BLUE)},{t:F(Math.round(D.us.reduce((a,u)=>a+u.raw,0))),cp:F95,bf:box(BLUE)},{t:F(R.tot),cp:{s:9.5,b:1},bf:box(BLUE)}]);
+ x.push(h3('바. 비준가액'),OT([4890,8000,10000,12000,12000],vRows),note(`※ 시산가액은 ${rndNote()}하여 처리하였음.`));
+ /* Ⅳ */
+ x.push(NP(),h1('Ⅳ. 감정평가액 결정'),body('상기 거래사례비교법에 의한 시산가액은 인근 유사부동산의 참고가격 자료(거래시세 수준, 감정평가사례, 경매통계 등)에 의하여 합리성이 인정되는 바, 거래사례비교법에 의한 시산가액을 대상 부동산의 감정평가액으로 결정하였음.',600));
+ const area=D.us.reduce((a,u)=>a+u.ex,0);
  const dRows=[[H('기호'),H('구 분'),H('전유면적(㎡)'),H('감정평가액(원)'),H('비고')],...D.us.map(u=>[`(${u.sym})`,[je(u.dong,'동'),[je(u.floor,'층'),je(u.ho,'호')].filter(Boolean).join(' ')].filter(Boolean),String(u.ex),F(u.val),'-'].map(t=>({t,cp:C10})))];
- if(D.us.length>1)dRows.push([{t:'합 계',cs:2,bf:box(BLUE),cp:C10},{t:String(+area.toFixed(4)),cp:C10},{t:F(R.tot),cp:{s:10,b:1}},{t:'',cp:C10}]);
- x.push(TBL([0.8,2,2,2,1.2],dRows,{w:TW-1800,h:2000}));
+ if(D.us.length>1)dRows.push([{t:'합 계',cs:2,bf:box(BLUE),cp:B10},{t:String(+area.toFixed(4)),cp:C10,bf:box(BLUE)},{t:F(R.tot),cp:B10,bf:box(BLUE)},{t:'',bf:box(BLUE)}]);
+ x.push(OT([4639,11597,11597,11597,6960],dRows,{w:46390,h:2000}));
  return x;
 }
 function pgSpec(D){
  const R=D.R,BH={...BOX,fill:BLUE},last=9;
- /* columns: 0 번호 1 소재지 2 지번 3 지목·용도 4 용도지역·구조 5 공부 6 사정 7 (괄호선) 8 금액 9 비고 */
- const bd=(c,o={})=>BF({l:c===0?'S':c===7?'N':'D',r:c===last?'S':c===6?'N':'D',t:o.t||'N',b:o.b||'N',fill:o.fill||''});
+ /* columns: 0 번호 1 소재지 2 지번 3 지목·용도 4 용도지역·구조 5 공부 6 사정 7 (괄호선) 8 금액 9 비고 — 바깥 좌우선 없음 */
+ const bd=(c,o={})=>BF({l:c===0?'N':c===7?'N':'D',r:c===last?'N':c===6?'N':'D',t:o.t||'N',b:o.b||'N',fill:o.fill||''});
+ const hb=c=>BF({...BH,l:c===0?'N':'S',r:c===last?'N':'S'});
  const row=(cells,o={})=>cells.map((t,c)=>t&&t.raw?t.raw:({t:Array.isArray(t)?t:String(t??'').split('\n'),bf:bd(c,o),cp:C9,va:o.va||'TOP',pp:{al:c>=5&&c<=8?'RIGHT':'CENTER',ls:150}}));
- const head=[[{t:['일련','번호'],rs:2,bf:BF(BH)},{t:'소재지',rs:2,bf:BF(BH)},{t:'지 번',rs:2,bf:BF(BH)},{t:['지목 및','용   도'],rs:2,bf:BF(BH)},{t:['용도지역','및 구조'],rs:2,bf:BF(BH)},{t:'면  적  (㎡)',cs:3,bf:BF(BH)},{t:'감 정 평 가 액',bf:BF(BH)},{t:'비  고',rs:2,bf:BF(BH)}],
-  [{t:'공  부',bf:BF(BH)},{t:'사  정',cs:2,bf:BF(BH)},{t:'금액(원)',bf:BF(BH)}]];
+ const head=[[{t:['일련','번호'],rs:2,bf:hb(0),cp:B9},{t:'소재지',rs:2,bf:hb(1),cp:B9},{t:'지 번',rs:2,bf:hb(2),cp:B9},{t:['지목 및','용   도'],rs:2,bf:hb(3),cp:B9},{t:['용도지역','및 구조'],rs:2,bf:hb(4),cp:B9},{t:'면  적  (㎡)',cs:3,bf:hb(5),cp:B9},{t:'감 정 평 가 액',bf:hb(8),cp:B9},{t:'비  고',rs:2,bf:hb(9),cp:B9}],
+  [{t:'공  부',bf:hb(5),cp:B9},{t:'사  정',cs:2,bf:hb(6),cp:B9},{t:'금액(원)',bf:hb(8),cp:B9}]];
  const parts=D.addrDong.split(/\s+/);
  const fa=fv('floorAreas').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)([\d,]+(\.\d+)?)\s*$/);return m?[m[1].trim(),m[2]]:[l,'']});
  const bldg=row(['',[...parts,...(fv('road')&&!D.multi?['','[도로명주소]',...fv('road').split(/\s+/)]:[])],D.jibunNo||'-',D.use,[...D.struct.split(/\s+(?=\()/),D.floorsTxt,'',...fa.map(a=>a[0])],['','','','',...fa.map(a=>a[1])],'','','','']);
  const site=N(fv('siteArea'));
  const land=row(['1',parts[parts.length-1]||'',D.jibunNo||'-','대',fv('zone')||'-',site?n2(site,1):'-','','','',''],{va:'CENTER'});
  const units=D.us.flatMap(u=>{
-  /* 대지권: 「a/b」면 그대로, 숫자만 있으면 건물 개요의 대지면적을 전체 대지로 봄 */
   const fr=String(u.land||'').match(/([\d.,]+)\s*\/\s*([\d.,]+)/),share=fr?N(fr[1]):N(u.land),tot=fr?N(fr[2]):site;
   const BR={raw:{t:'',rs:2,bf:BF({l:'N',t:'S',r:'S',b:'S'}),cp:C9}};
   const amt={raw:{t:F(u.val),rs:2,bf:bd(8),cp:C9,va:'TOP',pp:{al:'RIGHT',ls:150}}};
-  const note={raw:{t:['비준가액','공용면적','포함'],rs:3,bf:bd(9),cp:C9,va:'TOP',pp:{al:'CENTER',ls:150}}};
+  const nt={raw:{t:['비준가액','공용면적','포함'],rs:3,bf:bd(9),cp:C9,va:'TOP',pp:{al:'CENTER',ls:150}}};
   const lab=[je(u.floor,'층'),je(u.ho,'호')].filter(Boolean).join(' ');
   const shareTxt=share?share.toFixed(4):'-',totTxt=tot?String(+tot.toFixed(4)):'';
   return[row([u.sym,'','','','(내)','','','','','']),
-   row(['','','','',lab,(+u.ex).toFixed(5),(+u.ex).toFixed(5),BR,amt,note]),
+   row(['','','','',lab,(+u.ex).toFixed(5),(+u.ex).toFixed(5),BR,amt,nt]),
    row(['','','','',['1. 소유권','---------'],tot?[shareTxt,`${totTxt} ×----`]:[shareTxt],tot?['',shareTxt]:[shareTxt]]),
    row(['','','','','대지권',tot?n2(tot,1):'','','',''])];
  });
  const tb=c=>bd(c,{t:'S',b:'S',fill:BLUE});
- const total=[{t:'',bf:tb(0)},{t:'합   계',bf:tb(1),cp:{s:9,b:1}},...[2,3,4,5,6,7].map(c=>({t:'',bf:tb(c)})),{t:`₩   ${F(R.tot)}`,bf:tb(8),cp:{s:9,b:1},pp:{al:'RIGHT',ls:150}},{t:'',bf:tb(9)}];
- const end=row(['','','','','<이','하','여','백>','',''],{b:'S',va:'CENTER'});
- return[pageTitle('(구분건물)감정평가명세표',{nx:900}),TBL([0.55,0.9,0.85,0.85,1.3,0.95,0.8,0.12,1.3,0.75],[...head,bldg,land,...units,total,end],{cp:C9,h:1800})];
+ const total=[{t:'',bf:tb(0)},{t:'합   계',bf:tb(1),cp:B9},...[2,3,4,5,6,7].map(c=>({t:'',bf:tb(c)})),{t:`₩${F(R.tot)}`,bf:tb(8),cp:B9,pp:{al:'RIGHT',ls:150}},{t:'',bf:tb(9)}];
+ const end=row(['','','','<이','하','여','백>','','',''],{b:'S',va:'CENTER'});
+ return[pageTitle('(구분건물)감정평가명세표',{nx:900}),TBL([0.55,0.8,0.7,0.75,1.2,0.95,0.95,0.12,1.5,0.75],[...head,bldg,land,...units,total,end],{cp:C9,h:1800})];
 }
 function pgYohang(D){
  const env=fv('env')||`본건은 ${D.addrDong} 소재 ${fv('loc')?fv('loc')+' 인근에':''} 위치하며, 주위는 아파트단지, 근린생활시설 등이 소재하는 주거지대로서 주위환경은 보통임.`.replace(/\s+/g,' ');
- const tr=fv('traffic')||'본건까지 차량 접근이 가능하며, 인근에 버스정류장 등이 소재하는 등 대중교통 여건은 보통임.';
+ const tr=[fv('traffic')||'본건까지 차량 접근이 가능하며, 인근에 버스정류장 등이 소재하는 등 대중교통 여건은 보통임.',fv('roadSide')].filter(Boolean).join('\n');
  const st=[`${D.struct} ${D.floorsTxt} 건물 내 ${[je(D.u0.floor,'층'),je(D.u0.ho,'호')].filter(Boolean).join(' ')}${D.us.length>1?` 외 ${D.us.length-1}개호`:''}로서,`,...(fv('bldNote')?fv('bldNote').split('\n'):[])];
  const lu=`기호(1)(${(D.addrDong.split(/\s+/).pop()||'')} ${D.jibunNo})\n${D.lu||fv('zone')||'-'}`;
  const K=t=>({t,cp:{s:10.5,b:1},pp:{al:'LEFT',pv:800,ls:170}}),V=t=>String(t).split('\n').map(x=>({t:x,cp:C10,pp:{al:'JUSTIFY',ls:185}}));
@@ -1227,64 +1333,83 @@ function pgYohang(D){
   K('5. 냉난방설비 등 주요설비 및 기타설비'),...V(fv('facility')||'기본적인 위생 및 급·배수설비, 난방설비 등이 갖추어져 있음.'),K('6. 토지이용계획 및 공법상제한사항'),...V(lu),
   K('7. 공부와의 차이'),...V(fv('diff')||'없 음.'),K('8. 임 대 관 계'),...V(fv('lease')||'-'),K('9. 기타 참고사항'),...V(fv('etcRef')||'-')];
  const I1=['1. 위치 및 주위환경','2. 교   통   상   황','3. 건물의 구조'],I2=['4. 이   용   상   태','5. 냉난방설비 등 주요설비 및 기타설비','6. 토지이용계획 및 공법상제한사항'],I3=['7. 공부와의 차이','8. 임   대   관   계','9. 기타 참고사항'];
- const idx=a=>({t:a,bf:BF({t:'S',b:'S',l:a===I1?'S':'N',r:a===I3?'S':'N',fill:BLUE}),cp:{s:9.5},pp:{al:'LEFT',ls:140},m:[600,300,500,500]});
- return[pageTitle(spaced('구분건물감정평가요항표'),{s:20,nx:900}),TBL([1.15,1.6,1.05],[[idx(I1),idx(I2),idx(I3)],[{t:content,cs:3,va:'TOP',m:[600,600,300,500]}]],{h:2400})];
+ const idx=a=>({t:a,bf:BF({t:'S',b:'S',fill:BLUE}),cp:B10,pp:{al:'LEFT',ls:140},m:[600,300,500,500]});
+ return[pageTitle('구분건물 감정평가요항표',{nx:900}),TBL([14583,20290,13317],[[idx(I1),idx(I2),idx(I3)],[{t:content,cs:3,va:'TOP',bf:BF({t:'S',b:'S'}),m:[600,600,300,500]}]],{h:2400})];
 }
-/* 위치도: title 22pt + 소재지 row + a fixed 56000-high frame = fits one A4 page (70012) */
+/* 위치도: 제목 + 소재지 + 그림 틀 (한 쪽) */
 function pgMap(D,which){
  const img=IMG[which];
- return[pageTitle(which==='wide'?'광 역 위 치 도':'상 세 위 치 도',{s:22,nx:1200}),
-  TBL([1,5.5],[[{t:'소 재 지',bf:box(GREY),cp:{s:10.5,b:1}},{t:D.title,cp:{s:10.5}}]],{h:2300,nx:900}),
-  TBL([1],[[{t:[PIC(img,TW-3000,53000,which,'(위치도 이미지를 넣으세요)')],h:56000,m:[300,300,300,300]}]],{nx:0})];
+ return[pageTitle(which==='wide'?'광 역 위 치 도':'상 세 위 치 도',{nx:1000}),
+  TBL([7413,40777],[[{t:'소 재 지',bf:box(BLUE),cp:{s:10.5,b:1}},{t:D.title,cp:{s:10.5}}]],{h:2300,nx:700}),
+  TBL([1],[[{t:[PIC(img,TW-3000,52000,which,'(위치도 이미지를 넣으세요)')],h:55000,m:[300,300,300,300]}]],{nx:0})];
 }
-/* 사진첨부용지: 2 photos per page inside one 62000-high frame (title 4100 + 62000 < 70012) */
+/* 사진용지: 한 쪽에 2장, 사진 아래 굵은 제목 */
 function pgPhotos(D){
  const list=IMG.photos.map((p,i)=>({img:p,slot:'photo:'+i,cap:i}));
  const n=list.length;
  if(PREV){const add=n%2?1:2;for(let k=0;k<add;k++)list.push({img:null,slot:'photo:'+n,cap:null})}
  else if(!n)list.push({img:null,cap:null},{img:null,cap:null});
- const one=p=>p?[PIC(p.img,36000,25500,p.slot,p.img||PREV?'':'(사진)'),P(p.img?(p.img.cap||(PREV?'':' ')):(PREV?'':' '),{cp:{s:11,u:1},pp:{al:'CENTER',pv:300,nx:700},cap:p.img?p.cap:null})]:[P('',{pp:{nx:0}})];
+ const one=p=>p?[PIC(p.img,36000,25000,p.slot,p.img||PREV?'':'(사진)'),P(p.img?(p.img.cap||(PREV?'':' ')):(PREV?'':' '),{cp:{s:11,b:1},pp:{al:'CENTER',pv:300,nx:700},cap:p.img?p.cap:null})]:[P('',{pp:{nx:0}})];
  const out=[];
- for(let i=0;i<list.length;i+=2){
-  out.push(pageTitle(spaced('사진첨부용지'),{s:20,nx:900,brk:i>0}),TBL([1],[[{t:[...one(list[i]),...one(list[i+1])],va:'TOP',m:[300,300,600,300],h:62000}]],{nx:0}));
- }
+ for(let i=0;i<list.length;i+=2)out.push(pageTitle('사 진 용 지',{nx:900,brk:i>0}),TBL([1],[[{t:[...one(list[i]),...one(list[i+1])],va:'TOP',m:[300,300,600,300],h:61000}]],{nx:0}));
  return out;
 }
-function ymd(v){const w=String(v||'').replace(/\D/g,'');return w.length>=8?`${w.slice(0,4)}. ${+w.slice(4,6)}. ${+w.slice(6,8)}.`:'      .     .     .'}
-function sealLines(D){const c={s:12},pp={al:'CENTER'};return[P(ymd(D.write),{cp:c,pp:{al:'CENTER',pv:3400,nx:2600}}),P(D.firm,{cp:{s:17},pp:{...pp,nx:300}}),P(`대표      ${spaced(D.rep)}      (인)`,{cp:{s:15},pp:{...pp,nx:600}}),
- D.firmAddr&&P(D.firmAddr,{cp:{s:10},pp:{...pp,nx:80}}),(D.tel||D.fax)&&P(`${D.tel?'TEL. '+D.tel:''}      ${D.fax?'FAX. '+D.fax:''}`.trim(),{cp:{s:10},pp})]}
-function pgReply(D){
- const R=D.R,lab=t=>({t,bf:box(BLUE),cp:C11}),val=(t,m)=>({t,cp:C11,pp:{al:'LEFT',l:300},...m});
- const amt=`금 ${korAmt(R.tot)}원整 (₩${F(R.tot)})`,b=t=>P(t,{cp:{s:12},pp:{al:'JUSTIFY',ls:200,nx:500}});
- return[pageTitle('감정평가 결과 회보',{s:20,nx:2200}),
-  P(`수    신 :  ${D.client} 귀하`,{cp:{s:12},pp:{al:'LEFT',nx:250}}),
-  P(`제    목 :  감정평가 결과 회보 (${D.no})`,{cp:{s:12},pp:{al:'LEFT',nx:1300}}),
-  b(`1. 귀하의 무궁한 발전을 기원합니다.`),
-  b(`2. 귀하께서 의뢰하신 아래 물건에 대하여 감정평가를 완료하였기에 그 결과를 다음과 같이 회보합니다.`),
-  TBL([1,3.2],[[lab('건    명'),val(D.title)],[lab('평가 목적'),val(D.purpose)],[lab('제 출 처'),val(D.submit)],[lab('기준 시점'),val(ddate(D.base))],[lab('감정평가액'),val(amt,{bf:box(YEL)})]],{h:1900,nx:1200}),
-  b(`3. 첨부한 감정평가서는 의뢰 목적 외에 사용하거나 타인이 사용할 수 없으며, 감정평가 내용에 대하여 문의사항이 있으시면 담당 감정평가사(${D.appraiser||'○○○'}, ${D.tel||'☎'})에게 연락 주시기 바랍니다.`),
-  P(`첨    부 :  ${fv('repAttach')||'감정평가서 1부, 청구서 1부.  끝.'}`,{cp:{s:12},pp:{al:'LEFT',pv:600}}),
-  ...sealLines(D)];
-}
+/* ---------- 청구서 · 회보서 (APAC 양식) ---------- */
+function ymd(v){const w=String(v||'').replace(/\D/g,'');return w.length>=8?`${w.slice(0,4)}.  ${w.slice(4,6)}.  ${w.slice(6,8)}.`:'20    .    .    .'}
+function reqRef(D){const r=fv('reqRef')||'              ';return`${ymd(D.req)}자 귀 제 『${r}』 호로 의뢰하신 『${D.title}』 건`}
 function pgBill(D){
- const R=D.R,fe=feeCalc(R),vat=fv('feeVat').startsWith('10')?Math.round(fe.bill*0.1):0,total=fe.bill+vat;
- const lab=t=>({t,bf:box(BLUE),cp:C11}),val=(t,m)=>({t,cp:C11,pp:{al:'LEFT',l:300},...m}),num=(t,m)=>({t,cp:C11,pp:{al:'RIGHT',r:400},...m});
- const rows=[[lab('구    분'),lab('금    액 (원)'),lab('비    고')],
-  [lab('감정평가 수수료'),num(F(fe.fee)),val(fv('feeMode')==='직접입력'?'직접 산정':fv('feeRate'))],
-  [lab('특별용역비'),num(F(fe.sp)),val('')],
-  [lab('기납부 착수금'),num(fe.paid?'△ '+F(fe.paid):'0'),val('차감')],
-  ...(vat?[[lab('부가가치세'),num(F(vat)),val('10%')]]:[]),
-  [lab('청 구 금 액'),num(F(total),{bf:box(YEL),cp:{s:12,b:1}}),val(vat?'부가세 포함':'')]];
- return[pageTitle('감정평가 수수료 청구서',{s:20,nx:2200}),
-  P(`${D.client} 귀하`,{cp:{s:13},pp:{al:'LEFT',nx:900}}),
-  TBL([1,3.2],[[lab('접수 번호'),val(D.no)],[lab('건    명'),val(D.title)],[lab('의 뢰 일'),val(ddate(D.req)||'-')],[lab('감정평가액'),val(`₩${F(R.tot)}`)]],{h:1900,nx:900}),
-  TBL([1.3,1.5,1.2],rows,{h:1900,nx:500}),
-  P(`청구 금액 :  금 ${korAmt(total)}원整 (₩${F(total)})`,{cp:{s:13,b:1},pp:{al:'CENTER',pv:500,nx:900}}),
-  P('위 금액을 감정평가 수수료로 청구하오니 아래 계좌로 입금하여 주시기 바랍니다.',{cp:{s:12},pp:{al:'JUSTIFY',ls:200,nx:600}}),
-  TBL([1,3.2],[[lab('입금 은행'),val(D.bank||'')],[lab('계좌 번호'),val(D.acct||'')],[lab('예 금 주'),val(D.holder||D.firm)],...(D.bizNo?[[lab('사업자번호'),val(D.bizNo)]]:[])],{h:1800,nx:300}),
-  ...sealLines(D)];
+ const fe=feeCalc(D.R),c10=C10,b10=B10,cell=(t,o)=>({t,cp:c10,...o}),amt=v=>cell(v?F(v):'',{pp:{al:'RIGHT',ls:130}}),bamt=(v,o)=>({t:v||v===0?F(v):'',cp:b10,pp:{al:'RIGHT',ls:130},...o});
+ const hb=box(BLUE),L=(t,o)=>({t,cp:c10,...o});
+ const rows=[
+  [{t:'과            목',cs:2,bf:hb,cp:b10},{t:'금            액',bf:hb,cp:b10},{t:'비            고',bf:hb,cp:b10}],
+  [L('(가)'),L('평 가 수 수 료'),amt(fe.fee),L(`◐ 평 가 수 수 료 ◑\n${fe.basis}`,{pp:{al:'LEFT',l:300,ls:140}})],
+  [L(['(나)','','실','','비'],{rs:6}),L('여          비'),amt(fe.travel),{t:['1. 국토교통부 「감정평가법인등의','   보수에 관한 기준」을','   준수하였음.'],rs:6,cp:c10,va:'TOP',pp:{al:'LEFT',l:200,ls:150}}],
+  [L('물 건 조 사 비'),amt(fe.survey)],[L('공 부 발 급 비'),amt(fe.docs)],[L('기타실비(단축수수료)'),amt(fe.etc)],[L('특 별 용 역 비'),amt(fe.sp)],
+  [{t:'소          계',bf:hb,cp:b10},bamt(fe.sub,{bf:hb})],
+  [{t:'합     계 (가 + 나)',cs:2,cp:b10},bamt(fe.sum),L('천원 미만 절사',{pp:{al:'LEFT',l:300}})],
+  [{t:'부  가  가  치  세',cs:2,cp:c10},amt(fe.vat),L(fe.vat?'10%':'',{pp:{al:'LEFT',l:300}})],
+  [{t:'총              계',cs:2,cp:b10},bamt(fe.total),L('')],
+  [{t:'기 납 부  착 수 금',cs:2,cp:c10},amt(fe.paid),L('')],
+  [{t:'정  산  청  구  액',cs:2,bf:hb,cp:b10},bamt(fe.bill,{bf:hb}),{t:'',bf:hb}]];
+ const t=TBL([4200,12300,14000,17690],rows,{h:1500,open:1,nx:300});
+ const no=D.no==='-'?'AP○○○○○○-01-○○○○○':D.no;
+ return[P('청     구     서',{cp:{s:40,b:1,u:1},pp:{al:'CENTER',pv:1500,nx:1800}}),
+  P(`감정평가서번호 : ${no}`,{cp:C10,pp:{al:'RIGHT',nx:900}}),
+  P(`${D.client}  귀하`,{cp:{s:13,b:1,u:1},pp:{al:'LEFT',nx:500}}),
+  P(`일금  ${korAmt(fe.bill)}원정  ( ₩${F(fe.bill)} )`,{cp:{s:13,b:1},pp:{al:'LEFT',nx:900}}),
+  P(`${reqRef(D)}에 대한 감정평가가 완료되었으므로 상기 금액을 「감정평가법인등의 보수에 관한 기준」에 의거 청구하오니 정산하여 주시기 바랍니다.`,{cp:C11,pp:{al:'JUSTIFY',i:1000,ls:180,nx:900}}),
+  P('- 청  구  내  역 -',{cp:{s:12,b:1},pp:{al:'CENTER',nx:400}}),t,
+  P(`※ 수수료 입금 시 입금자명을 감정평가서번호(${no})로 해 주시기 바랍니다.`,{cp:C10,pp:{al:'LEFT',pv:200,nx:900}}),
+  P('★   계   좌   번   호   ★',{cp:{s:11,b:1},pp:{al:'CENTER',nx:300}}),
+  P(`${D.bank||'○○은행'}          ${D.acct||'000-000000-00-000'}          ${D.holder||D.firm}`,{cp:C11,pp:{al:'CENTER',nx:1500}}),
+  P(ymd(D.write),{cp:C11,pp:{al:'CENTER',nx:1600}}),
+  P(D.firm,{cp:{s:18,b:1},pp:{al:'CENTER',nx:300}}),
+  P(`${D.firmAddr||''}${D.tel?'    T. '+D.tel:''}`,{cp:C10,pp:{al:'CENTER'}})];
 }
-const PAGES={cv:['표지',pgCover],cf:['확약서',pgConfirm],bk:['괄호감정표',pgSheet],op:['의견서',pgOpinion],sp:['명세표',pgSpec],yh:['요항표',pgYohang],map:['위치도',D=>{const b=pgMap(D,'near');b[0].brk=1;return[...pgMap(D,'wide'),...b]}],ph:['사진첨부용지',pgPhotos],rep:['회보서',pgReply],bill:['청구서',pgBill]};
+function pgReply(D){
+ const hb=box(BLUE),c=C10,no=D.no==='-'?'AP○○○○○○-01-○○○○○':D.no;
+ const info=[`문서번호 :  ${no}`,`시행일자 :  ${ymd(D.write)}`,`수     신 :  ${D.client}`,`참     조 :  ${fv('repRef')||'-'}`].map(t=>({t,cp:C10,pp:{al:'LEFT',ls:190}}));
+ const appr=TBL([22190,2800,5300,6100,2800,9000],[
+  [{t:info,rs:5,bf:BF({}),va:'CENTER'},{t:'선 결',bf:hb,cp:c},{t:'',cs:2},{t:'지 시',bf:hb,cp:c},''],
+  [{t:['접','','수'],rs:2,bf:hb,cp:c},{t:'일자·시간',bf:hb,cp:c},'',{t:['결','재','·','공','람'],rs:4,bf:hb,cp:c},{t:'',rs:4}],
+  [{t:'번  호',bf:hb,cp:c},''],[{t:'처 리 과',cs:2,bf:hb,cp:c},''],[{t:'담 당 자',cs:2,bf:hb,cp:c},'']],{h:1300,nx:500});
+ const b=t=>P(t,{cp:{s:11.5},pp:{al:'JUSTIFY',ls:190,nx:400}});
+ const att=(fv('repAttach')||'감정평가서 2부|청구서 1부|세금계산서 1부 (e-mail 발송).  끝.').split('|').map(s=>s.trim());
+ const attRows=att.map((s,i)=>{const m=s.match(/^(.*?)\s*(\d+)\s*부\s*(.*)$/);const nm=m?m[1]:s;
+  return[{t:i===0?'붙  임 :':''},{t:`${i+1}. ${spaced(nm.replace(/\s+/g,''))}`,pp:{al:'LEFT',ls:130}},{t:m?m[2]:''},{t:m?'부':''},{t:m?m[3]:'',pp:{al:'LEFT',ls:130}}].map(x=>({...x,cp:{s:11.5},bf:BF({})}))});
+ return[P(D.firm,{cp:{s:20,b:1},pp:{al:'CENTER',nx:150}}),
+  P(`${D.firmAddr||''}${D.tel?'   T. '+D.tel:''}`,{cp:{s:9.5},pp:{al:'LEFT',nx:80}}),
+  TBL([1],[[{t:'',bf:BF({fill:NAVY}),h:250,m:[0,0,0,0]}]],{nx:600}),
+  appr,
+  TBL([1],[[{t:'제     목 :  감정평가 회보',bf:BF({b:'S'}),cp:{s:12,b:1},pp:{al:'LEFT',l:200},h:1700}]],{nx:700}),
+  b('1. 귀하의 무궁한 발전을 기원합니다.'),
+  b(`2. 관련: ${reqRef(D)}에 대하여 붙임과 같이 감정평가서를 회보하오니 업무에 참고하시기 바랍니다.`),
+  TBL([5200,12000,1800,1800,27390],attRows,{h:1300,pv:300,nx:3600}),
+  P(D.firm,{cp:{s:20,b:1},pp:{al:'CENTER',nx:500}}),
+  P(`${spaced(D.repTitle)}        ${spaced(D.rep)}`,{cp:{s:15,b:1},pp:{al:'CENTER'}})];
+}
+const PAGES={cv:['표지',pgCover],cf:['확약서',pgConfirm],bk:['괄호감정표',pgSheet],op:['의견서',pgOpinion],sp:['명세표',pgSpec],yh:['요항표',pgYohang],map:['위치도',D=>{const b=pgMap(D,'near');b[0].brk=1;return[...pgMap(D,'wide'),...b]}],ph:['사진첨부용지',pgPhotos],bill:['청구서',pgBill],rep:['회보서',pgReply]};
+
 
 /* ---------- edits made in the preview ---------- */
 function walk(blocks,fn,pre=''){blocks.forEach((b,i)=>{const p=pre+i;if(b.k==='tbl')b.cells.forEach((c,ci)=>walk(c.blocks,fn,`${p}.${ci}.`));else fn(b,p)})}
@@ -1419,14 +1544,120 @@ $('photoList').addEventListener('drop',async e=>{e.preventDefault();const c=e.ta
  if(dragFrom!=null)movePhoto(dragFrom,to);dragFrom=null});
 Q('#imgCard [data-slot]').forEach(sl=>{sl.addEventListener('dragover',e=>e.preventDefault());sl.addEventListener('drop',async e=>{e.preventDefault();const f=[...(e.dataTransfer.files||[])].find(f=>f.type.startsWith('image/'));if(f){IMG[sl.dataset.slot]=await toImg(f);drawImgs()}})});
 $('imgIn').onchange=async()=>{const f=$('imgIn').files[0];$('imgIn').value='';if(f&&pickSlot)setSlot(pickSlot,await toImg(f))};
-function setSlot(slot,img,noDraw){if(!slot)return;if(slot==='wide'||slot==='near')IMG[slot]=img;else{const n=+slot.split(':')[1];if(n<IMG.photos.length){img.cap=IMG.photos[n].cap;IMG.photos[n]=img}else{img.cap=CAPS[IMG.photos.length]||'';IMG.photos.push(img)}}if(!noDraw)drawImgs()}
-function clearSlot(slot){if(slot==='wide'||slot==='near')IMG[slot]=null;else IMG.photos.splice(+slot.split(':')[1],1);drawImgs()}
+function setSlot(slot,img,noDraw){if(!slot)return;if(slot==='logo'){try{localStorage.setItem(LK,JSON.stringify(img))}catch(e){}logoDraw();renderPreview();return}if(slot==='wide'||slot==='near')IMG[slot]=img;else{const n=+slot.split(':')[1];if(n<IMG.photos.length){img.cap=IMG.photos[n].cap;IMG.photos[n]=img}else{img.cap=CAPS[IMG.photos.length]||'';IMG.photos.push(img)}}if(!noDraw)drawImgs()}
+function clearSlot(slot){if(slot==='logo'){try{localStorage.removeItem(LK)}catch(e){}logoDraw();renderPreview();return}if(slot==='wide'||slot==='near')IMG[slot]=null;else IMG.photos.splice(+slot.split(':')[1],1);drawImgs()}
 async function addPhotos(files){for(const f of files){const im=await toImg(f);im.cap=CAPS[IMG.photos.length]||'';IMG.photos.push(im)}drawImgs()}
 $('phAdd').onclick=()=>$('phIn').click();
 $('phIn').onchange=async()=>{const fs=[...$('phIn').files];$('phIn').value='';await addPhotos(fs)};
 $('imgCard').addEventListener('paste',async e=>{const files=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile());if(!files.length)return;e.preventDefault();
  const slot=e.target.closest&&e.target.closest('[data-slot]');
  if(slot){IMG[slot.dataset.slot]=await toImg(files[0]);drawImgs()}else if(!(e.target.dataset&&e.target.dataset.cap))await addPhotos(files)});
+
+/* ===== 도구: 수수료 계산기 · 시점수정 계산기 ===== */
+function toolOpen(w){$('toolOv').hidden=false;Q('#toolOv [data-tt]').forEach(b=>b.classList.toggle('on',b.dataset.tt===w));Q('#toolOv [data-tp]').forEach(p=>p.hidden=p.dataset.tp!==w);
+ if(w==='fee'){const R=calc();if(!$('tfV').value&&R.tot)$('tfV').value=F(R.tot);tfCalc()}
+ if(w==='tq')tqPrep();document.body.style.overflow='hidden'}
+function toolClose(){$('toolOv').hidden=true;document.body.style.overflow=''}
+$('btnFee').onclick=()=>toolOpen('fee');$('btnTq').onclick=()=>toolOpen('tq');
+$('toolX').onclick=toolClose;
+$('toolOv').addEventListener('click',e=>{if(e.target.id==='toolOv')toolClose();const t=e.target.dataset.tt;if(t)toolOpen(t)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('toolOv').hidden)toolClose()});
+
+/* --- 수수료 계산기 --- */
+const tfIds=['tfV','tfMan','tfTravel','tfSurvey','tfDocs','tfEtc','tfSp','tfPaid'];
+tfIds.forEach(i=>$(i).addEventListener('input',e=>{fmtMoney(e.target);tfCalc()}));['tfK','tfVat'].forEach(i=>$(i).addEventListener('change',tfCalc));
+function tfVals(){return{k:$('tfK').value,man:$('tfMan').value,travel:N($('tfTravel').value),survey:N($('tfSurvey').value),docs:N($('tfDocs').value),etc:N($('tfEtc').value),sp:N($('tfSp').value),paid:N($('tfPaid').value),vat:$('tfVat').checked}}
+function tfCalc(){const v=N($('tfV').value),r=feeParts(v,tfVals());
+ const br=[[0,5e7],[5e7,5e8],[5e8,1e9],[1e9,5e9],[5e9,1e10],[1e10,5e10],[5e10,1e11],[1e11,3e11],[3e11,6e11],[6e11,1e12],[1e12,Infinity]];
+ const won=x=>x>=1e12?(x/1e12)+'조':x>=1e8?(x/1e8).toLocaleString('ko-KR')+'억':(x/1e4).toLocaleString('ko-KR')+'만';
+ const cur=br.findIndex(([a,b])=>v>a&&v<=b);
+ $('tfOut').innerHTML=`<div class="kp"><div><span>하한 (0.8배)</span><b>${F(r.lo)}</b></div><div><span>기준</span><b>${F(r.bs)}</b></div><div><span>상한 (1.2배)</span><b>${F(r.hi)}</b></div><div><span>적용 평가수수료</span><b>${F(r.fee)}</b></div></div>
+ <table class="tft"><tbody>
+ <tr><th>(가) 평가수수료</th><td>${F(r.fee)}</td><td>${esc(r.basis)}</td></tr>
+ <tr><th>(나) 실비 소계</th><td>${F(r.sub)}</td><td>여비 ${F(r.travel)} · 물건조사비 ${F(r.survey)} · 공부발급비 ${F(r.docs)} · 기타 ${F(r.etc)} · 특별용역비 ${F(r.sp)}</td></tr>
+ <tr><th>합계 (가+나)</th><td><b>${F(r.sum)}</b></td><td>천원 미만 절사</td></tr>
+ <tr><th>부가가치세</th><td>${F(r.vat)}</td><td>${r.vat?'10%':'포함 안 함'}</td></tr>
+ <tr><th>총계</th><td><b>${F(r.total)}</b></td><td></td></tr>
+ <tr><th>기납부 착수금</th><td>${F(r.paid)}</td><td></td></tr>
+ <tr class="hl"><th>정산청구액</th><td><b>${F(r.bill)}</b></td><td>금 ${korAmt(Math.max(0,r.bill))}원정</td></tr></tbody></table>
+ <details style="margin-top:10px"><summary>요율표 보기 (공고 제2025-334호)</summary><table class="tft"><thead><tr><th>감정평가액</th><th>요율</th><th>하한</th><th>기준</th><th>상한</th></tr></thead><tbody>${br.map(([a,b],i)=>`<tr${i===cur?' class="hl"':''}><td>${i?won(a)+' 초과':''}${b===Infinity?'':' '+won(b)+' 이하'}</td><td>${i?['','11','9','8','7','6','5','4','3','2','1'][i]+'/10,000':'기본 250,000'}</td><td>${F(feeBase(Math.min(b,1e15),0.8))}</td><td>${F(feeBase(Math.min(b,1e15),1))}</td><td>${F(feeBase(Math.min(b,1e15),1.2))}</td></tr>`).join('')}</tbody></table><div class="hint">각 칸은 구간 상한 금액의 수수료입니다. 실비·부가가치세 제외.</div></details>`}
+$('tfUse').onclick=()=>{R_=calc();$('tfV').value=R_.tot?F(R_.tot):$('tfV').value;tfCalc()};let R_;
+$('tfApply').onclick=()=>{const set=(k,v)=>{const e=document.querySelector(`[data-k="${k}"]`);if(e){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}};
+ set('feeK',$('tfK').value);set('feeMan',$('tfMan').value);set('feeTravel',$('tfTravel').value);set('feeSurvey',$('tfSurvey').value);set('feeDocs',$('tfDocs').value);set('feeEtc',$('tfEtc').value);set('feeSpecial',$('tfSp').value);set('feePaid',$('tfPaid').value);set('feeVat',$('tfVat').checked?'10% 포함':'포함 안 함');
+ sync();$('tfMsg').textContent='작성 중인 평가서의 수수료 칸에 넣었습니다. 청구서에 그대로 반영됩니다.'};
+
+/* --- 시점수정 계산기 --- */
+const DAY=864e5,dU=(y,m,d)=>Date.UTC(y,m-1,d)/DAY,dS=n=>{const t=new Date(n*DAY);return`${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}-${String(t.getUTCDate()).padStart(2,'0')}`};
+const lastDay=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+function pDate(v){const w=dfix(v);if(!w)return null;const [y,m,d]=w.split('.').map(Number);return y&&m&&d?dU(y,m,d):null}
+/* 붙여넣은 지수: 세로(기간 ⇥ 값) 또는 가로(첫 줄 기간들, 다음 줄 값들) 모두 인식 */
+const RX_Q=/(\d{4})\s*(?:년)?\s*[.\-\/ ]?\s*([1-4])\s*(?:분기|Q|q)|(\d{4})\s*[Qq]\s*([1-4])/,RX_D=/(\d{4})\s*(?:년|[.\-\/])\s*(\d{1,2})\s*(?:월)?(?:\s*(?:[.\-\/]|월\s*)\s*(\d{1,2})\s*일?)?/;
+function perOf(tok){let m=tok.match(RX_Q);if(m){const y=+(m[1]||m[3]),q=+(m[2]||m[4]);return{lab:`${y}년 ${q}분기`,s:dU(y,q*3-2,1)-1,e:dU(y,q*3,lastDay(y,q*3)),y,mo:q*3,kind:'q'}}
+ m=tok.match(RX_D);if(!m)return null;const y=+m[1],mo=+m[2];if(mo<1||mo>12)return null;
+ if(m[3])return{lab:`${y}.${String(mo).padStart(2,'0')}.${String(m[3]).padStart(2,'0')}`,e:dU(y,mo,+m[3]),y,mo,kind:'w'};
+ return{lab:`${y}년 ${String(mo).padStart(2,'0')}월`,s:dU(y,mo,1)-1,e:dU(y,mo,lastDay(y,mo)),y,mo,kind:'m'}}
+function tokens(line){const out=[];let rest=line;const re=new RegExp(`${RX_Q.source}|${RX_D.source}`,'g');let m;while((m=re.exec(line))){const p=perOf(m[0]);if(p)out.push({p,at:m.index,end:m.index+m[0].length})}return out}
+function numsIn(s){return(s.match(/-?\d[\d,]*\.?\d*/g)||[]).map(x=>+x.replace(/,/g,'')).filter(x=>!isNaN(x))}
+function parseIdx(txt){
+ const lines=txt.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);if(!lines.length)return[];
+ const head=tokens(lines[0]);let pts=[];
+ if(head.length>=3){/* 가로형 */
+  const vline=lines.slice(1).reverse().find(l=>{const t=l.split('\t');return numsIn(t.slice(-head.length).join(' ')).length>=head.length})||'';
+  const cells=vline.split('\t').map(c=>c.trim()).filter(c=>c!=='');const vals=cells.slice(-head.length).map(c=>+c.replace(/,/g,''));
+  pts=head.map((h,i)=>({...h.p,v:vals[i]}));
+ }else lines.forEach(l=>{const t=tokens(l);if(!t.length)return;const after=l.slice(t[0].end);const v=numsIn(after.replace(/[()%]/g,' '))[0];if(v!=null&&!isNaN(v))pts.push({...t[0].p,v})});
+ pts=pts.filter(p=>p.v!=null&&!isNaN(p.v)).sort((a,b)=>a.e-b.e);
+ const out=[];pts.forEach(p=>{if(!out.length||out[out.length-1].e!==p.e)out.push(p)});
+ out.forEach((p,i)=>{if(p.kind==='w')p.s=i?out[i-1].e:p.e-7});return out}
+/* ① 직전월 지수 비율 (기본): 기준시점 직전월 지수 ÷ 거래시점 직전월 지수 */
+function idxBefore(pts,day){let best=null;pts.forEach(p=>{if(p.e<day&&(p.kind!=='m'||!(day>p.s&&day<=p.e)))best=p});
+ const t=new Date(day*DAY),py=t.getUTCMonth()===0?t.getUTCFullYear()-1:t.getUTCFullYear(),pm=t.getUTCMonth()===0?12:t.getUTCMonth();
+ const prev=pts.find(p=>p.kind==='m'&&p.y===py&&p.mo===pm);return{p:prev||best,exact:!!prev}}
+function tqRatio(pts,d0,d1){const a=idxBefore(pts,d0),b=idxBefore(pts,d1);if(!a.p||!b.p)return null;return{a,b,v:+(b.p.v/a.p.v).toFixed(5)}}
+/* ② 변동률 일할 반영: Π(1 + 기간 변동률 × 경과일수/기간일수) */
+function tqProrate(pts,d0,d1,isRate,extend){
+ if(d1<=d0)return{v:1,rows:[]};const per=[];
+ pts.forEach((p,i)=>{let r=null;if(isRate)r=p.v/100;else if(i>0)r=p.v/pts[i-1].v-1;if(r!=null)per.push({lab:p.lab,s:p.s,e:p.e,r})});
+ if(!per.length)return null;
+ const last=per[per.length-1];let cur=last;
+ while(cur.e<d1){const t=new Date((cur.e+1)*DAY),y=t.getUTCFullYear(),mo=t.getUTCMonth()+1,q=last.kind==='q'||(last.e-last.s>40);
+  const e=q?dU(y,Math.min(12,mo+2),lastDay(y,Math.min(12,mo+2))):dU(y,mo,lastDay(y,mo));cur={lab:(q?`${y}년 ${Math.ceil(mo/3)}분기`:`${y}년 ${String(mo).padStart(2,'0')}월`)+' (미공표)',s:cur.e,e,r:extend?last.r:0,est:1};per.push(cur);if(per.length>600)break}
+ let v=1;const rows=[];per.forEach(p=>{const ov=Math.min(p.e,d1)-Math.max(p.s,d0);if(ov<=0)return;const f=ov/(p.e-p.s);v*=1+p.r*f;rows.push({...p,ov,days:p.e-p.s,f})});
+ if(per[0].s>d0)return{err:`거래시점(${dS(d0)})이 붙여넣은 자료보다 앞섭니다. 더 이전 자료까지 붙여넣어 주세요.`};
+ return{v:+v.toFixed(5),rows}}
+function tqName(){return($('tqKind').value==='rate'?'한국부동산원 발표 상업용부동산 임대동향조사의 자본수익률':`한국부동산원 발표 “${$('tqKind').selectedOptions[0].textContent}”`)+($('tqReg').value.trim()?` [${$('tqReg').value.trim()}]`:'')}
+function tqPrep(){
+ if(!$('tqReg').value.trim()){const b=tqBasisDefault().match(/\[(.*)\]/);if(b)$('tqReg').value=b[1]}
+ const sub=fv('subType');if(!$('tqKind').dataset.touched)$('tqKind').value=S.type!=='res'?'rate':sub==='연립다세대'?'vil':sub==='오피스텔'?'off':'apt';
+ if(!$('tqBase').value)$('tqBase').value=fv('baseDate')||'';
+ const R=calc(),rows=R.sel.length?R.sel:R.cs;
+ if(!$('tqDates').value.trim())$('tqDates').value=rows.map(c=>`#${c.i+1}\t${dfix(c.date)||''}`).join('\n');
+ tqRun()}
+$('tqKind').addEventListener('change',()=>{$('tqKind').dataset.touched=1;$('tqMeth').value=$('tqKind').value==='rate'?'pro':$('tqMeth').value;tqRun()});
+['tqReg','tqBase','tqDates','tqIdx'].forEach(i=>$(i).addEventListener('input',tqRun));['tqMeth','tqExt'].forEach(i=>$(i).addEventListener('change',tqRun));
+$('tqBase').addEventListener('focusout',()=>{$('tqBase').value=dfix($('tqBase').value)||$('tqBase').value;tqRun()});
+let TQRES=[];
+function tqRun(){
+ const pts=parseIdx($('tqIdx').value),isRate=$('tqKind').value==='rate',meth=isRate?'pro':$('tqMeth').value,d1=pDate($('tqBase').value);
+ $('tqInfo').textContent=pts.length?`읽은 자료 ${pts.length}개 · ${pts[0].lab} ~ ${pts[pts.length-1].lab}${isRate?' (변동률 %)':' (지수)'}`:'지수 자료를 붙여넣으면 여기에 읽은 기간이 표시됩니다.';
+ TQRES=[];
+ const rows=$('tqDates').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(#?\d+)?\s*[\t ]?\s*(.+)$/);return{id:(l.match(/^#\d+/)||[''])[0],d:pDate((m&&m[2])||l)}});
+ const name=tqName();
+ const html=rows.map(r=>{if(!r.d||!d1)return`<tr><td>${esc(r.id)}</td><td colspan="3" class="er">날짜를 읽지 못했습니다 (예: 2026.02.25)</td></tr>`;
+  if(!pts.length)return`<tr><td>${esc(r.id)}</td><td>${dS(r.d)} ~ ${dS(d1)}</td><td colspan="2" class="er">지수 자료가 없습니다</td></tr>`;
+  let v,txt;
+  if(meth==='ratio'){const q=tqRatio(pts,r.d,d1);if(!q)return`<tr><td>${esc(r.id)}</td><td>${dS(r.d)} ~ ${dS(d1)}</td><td colspan="2" class="er">거래시점 직전월 지수가 자료에 없습니다</td></tr>`;
+   v=q.v;const lab=(x,w)=>x.exact?`${w}의 직전달인 ${x.p.y}년 ${String(x.p.mo).padStart(2,'0')}월지수( ${x.p.v} )를 적용함.`:`${w} 현재 최근 공표된 ${x.p.lab} 지수( ${x.p.v} )를 적용함.`;
+   txt=[`${name}`,`( ${dS(r.d)}~${dS(d1)} )`,`거래사례의 거래시점 : ${dS(r.d)}`,`적용할 매매가격지수 : ${lab(q.a,'거래시점')}`,`본건평가의 기준시점 : ${dS(d1)}`,`적용할 매매가격지수 : ${lab(q.b,'기준시점')}`,`적용할 시점수정치 : ${q.b.p.v} / ${q.a.p.v} ≒ ${v.toFixed(5)}`];
+  }else{const q=tqProrate(pts,r.d,d1,isRate,$('tqExt').value==='ext');if(!q||q.err)return`<tr><td>${esc(r.id)}</td><td>${dS(r.d)} ~ ${dS(d1)}</td><td colspan="2" class="er">${esc(q&&q.err||'변동률을 계산할 자료가 부족합니다')}</td></tr>`;
+   v=q.v;txt=[`${name}`,`( ${dS(r.d)}~${dS(d1)} )`,...q.rows.map(x=>`${x.lab} : ${(x.r*100).toFixed(3)}% × ${x.ov}/${x.days}일`),`적용할 시점수정치 : ≒ ${v.toFixed(5)}`];}
+  TQRES.push({id:r.id,d0:dS(r.d),d1:dS(d1),v,txt:txt.join('\n')});
+  return`<tr><td>${esc(r.id)}</td><td>${dS(r.d)} ~ ${dS(d1)}</td><td class="num"><b>${v.toFixed(5)}</b></td><td><pre>${esc(txt.join('\n'))}</pre></td></tr>`}).join('');
+ $('tqOut').innerHTML=rows.length?`<table class="tft"><thead><tr><th>사례</th><th>산정기간</th><th>시점수정치</th><th>산정내역</th></tr></thead><tbody>${html}</tbody></table>`:'<div class="hint">거래시점을 넣으면 계산합니다.</div>'}
+$('tqApply').onclick=()=>{let n=0;TQRES.forEach(r=>{const i=+String(r.id).replace('#','')-1;const c=S.cases[i];if(!c)return;c.tq=r.v.toFixed(5);c.tqPer=`${r.d0}~${r.d1}`;c.tqText=r.txt;n++});
+ const e=document.querySelector('[data-k="tqBasis"]');if(e)e.value=tqName();
+ sync();$('tqMsg').textContent=n?`사례 ${n}건에 시점수정치와 산정내역을 넣었습니다. 의견서 「다. 시점수정」 표에 그대로 들어갑니다.`:'넣을 사례가 없습니다. 사례 번호(#1 등)를 날짜 앞에 적어 주세요.'};
+$('tqCopy').onclick=async()=>{try{await navigator.clipboard.writeText(TQRES.map(r=>r.txt).join('\n\n'));$('tqMsg').textContent='산정내역을 복사했습니다.'}catch(e){$('tqMsg').textContent='복사하지 못했습니다.'}};
 
 blank();listSaved();
 }
