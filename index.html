@@ -157,6 +157,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
 .hpic img[draggable=true]{cursor:grab}
 @media(max-width:640px){.fgrid{grid-template-columns:minmax(0,1fr)}.fgrid label{padding-top:0}}
 .pdl{cursor:pointer;text-decoration:underline dotted}
+.ksv{font-size:12px;color:var(--ok,#0b6b68);font-weight:600}
 .foot{text-align:center;color:var(--mu);font-size:13px;margin-top:22px}
 @media(max-width:1000px){.shell,.shell.ns,.shell.nm{grid-template-columns:minmax(0,1fr)}.rail{position:static}}
 @media(max-width:640px){.hd .warn{display:none}.brand{font-size:16px}.pill{font-size:12px}.pill i{width:30px;height:30px}.steps::before{top:14px}.card{padding:16px}.big div{font-size:23px}}
@@ -208,7 +209,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
   <div class="card"><h2>주소로 토지정보 불러오기 (브이월드)</h2>
    <div class="hint">지번주소를 넣고 조회하면 후보가 나옵니다. 하나를 고르면 지번주소·도로명주소·용도지역·대지면적·토지이용계획을 빈 칸에 채우고, 공시지가·지목·이용상황은 아래에 보여줍니다. 브이월드 인증키(무료)가 필요합니다.</div>
    <div class="fg">
-    <label>브이월드 인증키</label><input type="password" id="vwKey" placeholder="vworld.kr → 오픈API → 인증키 발급" autocomplete="off" spellcheck="false">
+    <label>브이월드 인증키 <span class="ksv" data-ksv="vwKey"></span></label><input type="password" id="vwKey" placeholder="vworld.kr → 오픈API → 인증키 발급" autocomplete="off" spellcheck="false">
     <label>조회할 주소</label><input id="vwQ" placeholder="예: 서울특별시 ○○구 ○○동 123 (비우면 지번주소 칸 사용)">
    </div>
    <div class="bar" style="margin-top:8px"><button class="b" id="vwGo">조회</button><span class="hint" id="vwMsg" style="margin:0"></span></div>
@@ -217,7 +218,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <h3 style="margin:16px 0 4px;font-size:15px">건축물대장 불러오기 (공공데이터포털)</h3>
    <div class="hint">위에서 주소를 고른 뒤 누르면 표제부·총괄표제부·전유공용면적을 받아 건물명·주용도·구조·사용승인일·층수·연면적·대지면적·세대수, 동·호를 아래 「대상물건 정보」의 동·호 칸에 적어 두면 전유·공용면적까지 빈 칸에 채웁니다.</div>
    <div class="fg">
-    <label>공공데이터포털 인증키 (일반 인증키)</label><input type="password" id="bdKey" placeholder="data.go.kr → 마이페이지 → 개발계정 → 일반 인증키(Decoding)" autocomplete="off" spellcheck="false">
+    <label>공공데이터포털 인증키 (일반 인증키) <span class="ksv" data-ksv="bdKey"></span></label><input type="password" id="bdKey" placeholder="data.go.kr → 마이페이지 → 개발계정 → 일반 인증키(Decoding)" autocomplete="off" spellcheck="false">
     <label>중계 주소 (연결이 막혔을 때만 · 보통 비워 둠)</label><input id="bdRelay" placeholder="비워 두세요 · 막히면 https://○○.workers.dev" spellcheck="false">
    </div>
    <div class="bar" style="margin-top:8px"><button class="b" id="bdGo">건축물대장 불러오기</button><span class="hint" id="bdMsg" style="margin:0"></span></div>
@@ -294,6 +295,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
   </div></div>
   <div class="card"><h2>법인 · 감정평가사 정보</h2>
    <div class="hint">한 번 입력하면 이 브라우저에 남아 새 평가서에도 자동으로 들어갑니다. 표지, 확약서, 감정평가표에 쓰입니다.</div>
+   <div class="bar" style="margin:0 0 10px"><button class="b s sm" id="cfgOut">설정 파일로 내보내기</button><button class="b s sm" id="cfgIn">설정 파일 가져오기</button><input type="file" id="cfgFile" accept=".json,application/json" hidden><span class="hint" id="cfgMsg" style="margin:0">인증키 3개와 법인 정보를 파일 하나로 저장해 두었다가, 다른 PC·브라우저에서 가져오면 그대로 들어갑니다.</span></div>
    <div class="fg">
     <label>상호</label><input data-k="firm" data-firm placeholder="○○감정평가법인 주식회사">
     <label>대표자</label><input data-k="rep" data-firm placeholder="홍길동">
@@ -836,6 +838,22 @@ let pdfKeyDone='';
 async function savePdfs(){const n=fv('no');if(!n)return;try{await IDB.put(n,pdfs.map(p=>({name:p.name,size:p.size,b64:p.b64})));pdfKeyDone=n+'|'+pdfs.length}catch(e){}}
 async function loadPdfs(n){pdfs=[];try{const v=n?await IDB.get(n):null;if(Array.isArray(v))pdfs=v}catch(e){}pdfKeyDone=n+'|'+pdfs.length;drawPdf()}
 function b64Blob(b64,type){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type})}
+/* 인증키·법인 정보: 저장 표시 + 내보내기/가져오기 */
+const KEYS=[['apiKey','exactc_apikey'],['vwKey','exactc_vwkey'],['bdKey','exactc_bdkey'],['bdRelay','exactc_bdrelay']];
+function ksvDraw(){Q('[data-ksv]').forEach(e=>{const v=$(e.dataset.ksv).value.trim();e.textContent=v?'· 이 브라우저에 저장됨':''})}
+['vwKey','bdKey'].forEach(i=>$(i).addEventListener('input',ksvDraw));ksvDraw();
+$('cfgOut').onclick=()=>{const o={kind:'exactc-settings',v:1,keys:{},firm:{}};
+ KEYS.forEach(([id])=>{const v=$(id).value.trim();if(v)o.keys[id]=v});Q('[data-firm]').forEach(x=>{if(x.value.trim())o.firm[x.dataset.k]=x.value.trim()});
+ dlBlob(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}),'감정평가서작성기_설정.json');
+ $('cfgMsg').textContent='내려받았습니다. 인증키가 들어 있으니 다른 사람에게 보내지 말고 본인만 보관하세요.'};
+$('cfgIn').onclick=()=>$('cfgFile').click();
+$('cfgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const o=JSON.parse(await f.text());if(o.kind!=='exactc-settings')throw new Error('이 작성기의 설정 파일이 아닙니다.');let n=0;
+  KEYS.forEach(([id,ls])=>{const v=o.keys&&o.keys[id];if(v){$(id).value=v;try{localStorage.setItem(ls,v)}catch(x){}n++}});
+  Q('[data-firm]').forEach(x=>{const v=o.firm&&o.firm[x.dataset.k];if(v)x.value=v});
+  const fo={};Q('[data-firm]').forEach(x=>fo[x.dataset.k]=x.value);try{localStorage.setItem(FK,JSON.stringify(fo))}catch(x){}
+  if(typeof keyState==='function')keyState();ksvDraw();sync();$('cfgMsg').textContent=`가져왔습니다: 인증키 ${n}개, 법인 정보.`}
+ catch(err){$('cfgMsg').textContent='가져오지 못했습니다: '+err.message}};
 function dlBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|]/g,'_');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('PDF 도구를 불러오지 못했습니다.'));document.head.appendChild(s)})}
 $('pdfDl').onclick=async()=>{
