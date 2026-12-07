@@ -357,7 +357,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <div id="tqBox" class="tqbox"></div>
   </div>
   <div class="card"><h2>개별요인 비교 근거</h2>
-   <div class="bar" style="margin-bottom:8px"><label class="chk">세부항목 유형 <select data-k="facType" style="width:auto"><option>주거용</option><option>상업용</option><option>공업용</option></select></label>
+   <div class="bar" style="margin-bottom:8px"><label class="chk">세부항목 유형 <select data-k="facType" id="facType" style="width:auto"><option>주거용</option><option>업무용</option><option>상업용</option><option>공업용</option></select></label><span class="hint" style="margin:0">유형을 바꾸면 의견서의 세부항목 표·기타요인 설명·기본 비교 문구가 함께 바뀝니다.</span>
     <span class="hint" style="margin:0;flex:1">선정 사례마다 단지 외부·내부·호별·기타 요인을 그렇게 정한 근거를 적으면 의견서 「라. 가치형성요인 비교」에 그대로 들어갑니다. 비워두면 요인 값에 맞춘 기본 문구가 들어갑니다.</span></div>
    <div id="facBox" class="tqbox"></div>
   </div>
@@ -550,11 +550,12 @@ function drawTq(R){
 }
 /* 개별요인 근거 */
 const FACN=[['f1','단지 외부 요인'],['f2','단지 내부 요인'],['f3','호별 요인'],['f4','기타 요인']];
-function facWord(k,v){const up=v>1,eq=v===1;
- if(k==='f1')return eq?'본건과 사례는 인근에 소재하여 대중교통의 편의성, 교육시설 및 편익시설과의 접근성 등 단지 외부요인은 대체로 유사함.':`본건은 사례 대비 대중교통의 편의성, 교육·편익시설과의 접근성 등 단지 외부요인에서 ${up?'우세함':'열세함'}.`;
- if(k==='f2')return eq?'본건과 사례는 동일 단지 내에 소재하여 시공업체, 세대수, 건물의 구조 및 노후도 등 단지 내부요인은 동일함.':`본건은 사례 대비 시공업체의 브랜드, 단지 규모, 노후도 등 단지 내부요인에서 ${up?'우세함':'열세함'}.`;
- if(k==='f3')return eq?'본건과 사례는 층별·향별·위치별 효용 및 전유면적 등 호별요인이 대체로 유사함.':`본건은 사례 대비 층별·향별·위치별 효용 등 호별요인에서 ${up?'우세함':'열세함'}.`;
- return eq?'기타 가치에 영향을 미치는 요인은 대체로 유사함.':`본건은 사례 대비 기타요인에서 ${up?'우세함':'열세함'}.`}
+function facWord(k,v){const up=v>1,eq=v===1,t=facT(),G=FACITEMS[t],ud=up?'우세함.':'열세함.';
+ const two=n=>G[n][1].slice(0,2).map(x=>x.replace(/\s*\(.*?\)|\s*등$/g,'')).join(', ');
+ if(k==='f1')return eq?`${two(0)} 등 전반적인 단지외부요인 대등함.`:`${two(0)} 등에서 다소 ${ud}`;
+ if(k==='f2')return eq?'전반적인 단지내부요인 대등함.':`${two(1)} 등 단지내부요인에서 ${ud}`;
+ if(k==='f3')return eq?'층별·위치별·향별 효용 등 전반적인 호별요인 대등함.':`${two(2)} 등에서 ${ud}`;
+ return eq?'대등함.':`기타 가치에 영향을 미치는 요인에서 ${ud}`}
 function drawFac(R){
  $('facBox').innerHTML=R.sel.length?R.sel.map(c=>`<div class="tqi"><div class="slh"><b>사례 #${c.i+1} · ${esc([c.bn||c.loc,c.dfh].filter(Boolean).join(' '))}</b><span class="tqv">누계 ${c.fxv.toFixed(3)}</span></div>
   <div class="fgrid">${FACN.map(([k,lab])=>`<label>${lab} <b>${c[k+'v'].toFixed(3)}</b></label><textarea data-fn="${c.i}|${k}N" rows="2" placeholder="${esc(facWord(k,c[k+'v']))}">${esc(c[k+'N']||'')}</textarea>`).join('')}</div></div>`).join('')
@@ -626,7 +627,9 @@ Q('#docs .doc').forEach(d=>d.onclick=()=>{S.doc=d.dataset.d;Q('#docs .doc').forE
 function setMode(m){S.mode=m;$('mS').classList.toggle('on',m==='single');$('mM').classList.toggle('on',m==='multi');$('unitSingle').hidden=m!=='single';$('unitMulti').hidden=m!=='multi';
  if(m==='multi'&&!S.units.length){S.units.push({dong:'',floor:'',ho:'',ex:'',land:'',ix:'1.00'});drawTbl('uB')}sync()}
 $('mS').onclick=()=>setMode('single');$('mM').onclick=()=>setMode('multi');
-$('tR').onclick=()=>{S.type='res';sync()};$('tC').onclick=()=>{S.type='com';sync()};
+const setFacT=v=>{const e=$('facType');if(e&&e.value!==v){e.value=v;if(typeof drawFac==='function'&&S.step===4)drawFac(calc())}};
+$('tR').onclick=()=>{S.type='res';setFacT('주거용');sync()};$('tC').onclick=()=>{S.type='com';if(fv('facType')==='주거용')setFacT('상업용');sync()};
+$('facType').addEventListener('change',()=>{drawFac(calc());sync()});
 document.addEventListener('input',e=>{if(e.target.dataset.k)sync()});
 document.addEventListener('change',e=>{if(e.target.dataset.k)sync()});
 const DATEK=['approve','reqDate','baseDate','writeDate','selfDate'],MONEYK=['selfPrice','desk','feePaid','feeSpecial','feeMan','lvlLo','lvlHi','upMan'];
@@ -847,7 +850,23 @@ const FI_RES=[[['단지','외부','요인'],['대중교통의 편의성','교육
  [['단지','내부','요인'],['시공업체의 브랜드','단지 내 총 세대수 및 최고층수','건물의 구조 및 마감상태','경과연수에 따른 노후도','단지 내 면적구성(대형, 중형, 소형)','단지 내 통로구조(복도식/계단식)']],
  [['호별','요인'],['층별 효용','향별 효용','위치별 효용(동별 및 라인별)','전유부분의 면적 및 대지사용권의 크기','내부 평면방식(베이)','간선도로 및 철도 등에 의한 소음']],
  [['기타','요인'],['기타 가치에 영향을 미치는 요인']]];
-const FACITEMS={'주거용':FI_RES,'상업용':FI_RES,'공업용':FI_RES};
+const FE=['기타 가치에 영향을 미치는 요인'];
+const FACITEMS={'주거용':FI_RES,
+ '업무용':[[['단지','외부','요인'],['도심지 및 상업 · 업무시설과의 접근성','대중교통의 편의성','차량이용의 편의성','생산자서비스 종사자 밀도','공공시설 및 편익시설 등의 배치','공급 및 처리시설의 상태']],
+  [['단지','내부','요인'],['건물의 상태 및 각종설비의 유무','경과연수에 따른 노후도','단지 내 주차의 편리성 정도','건물의 구조 및 마감상태','건물의 규모 및 최고층수','건물 전체의 임대료 수준 및 임대비율']],
+  [['호별','요인'],['층별 효용','위치별 효용(동별 및 라인별)','향별 효용','전유부분의 면적 및 대지사용권의 크기','내부 평면방식','주 출입구와의 거리']],[['기타','요인'],FE]],
+ '상업용':[[['단지','외부','요인'],['고객 유동성과의 적합성','도심지 및 상업 · 업무시설과의 접근성','대중교통의 편의성(지하철, 버스정류장)','배후지의 크기','상가의 성숙도','차량이용의 편의성(가로의 폭, 구조 등)']],
+  [['단지','내부','요인'],['단지 내 주차의 편리성','건물 전체의 공실률','건물 관리상태 및 각종 설비의 유무','건물 전체의 임대료 수준 및 임대비율','건물의 구조 및 마감상태','건물의 규모 및 최고층수 등']],
+  [['호별','요인'],['층별 효용','위치별 효용(동별 및 라인별)','주 출입구와의 거리','에스컬레이터 및 엘리베이터와의 거리','향별 효용','전유부분의 면적 및 대지사용권의 크기 등']],[['기타','요인'],FE]],
+ '공업용':[[['단지','외부','요인'],['고객 유동성과의 적합성','차량이용의 편의성(가로의 폭, 구조 등)','동력자원 및 노동력 확보의 용이성','대중교통의 편의성','도심지 및 상업 · 업무시설과의 접근성','공급 및 처리시설의 상태']],
+  [['단지','내부','요인'],['건물 관리상태 및 각종 설비의 유무','입주업체의 용도 및 지원시설의 규모','단지 내 화물용 · 승객용 승강기의 편의성','단지 내 주차의 편리성 유무','건물의 구조 및 마감상태','경과연수에 따른 노후도']],
+  [['호별','요인'],['층별 효용','위치별 효용(동별 및 라인별)','전유부분의 면적 및 대지권의 크기 등','내부 평면방식','전유면적의 비율','향별 효용']],[['기타','요인'],FE]]};
+/* 기타요인 참고 문구 (첨부 감정서 양식) */
+const FACETC={'주거용':'개발호재 발표 및 취소, 거래사례가 나홀로 아파트사례, 재건축·재개발 사업의 편입, 경기변동, 주거용 부동산 소유형태 및 취향변화, 녹색 건축물 인증여부 등',
+ '상업용':'시점수정으로 설명되지 않는 변수 중 개발호재 발표 및 취소, 지역경제발전 및 쇠퇴, 경기변동 등',
+ '업무용':'시점수정으로 설명되지 않는 변수 중 개발호재 취소 및 발표 등',
+ '공업용':'시점수정으로 설명되지 않는 변수 중 개발호재 취소 및 발표, 건폐율 및 용적률 변동, 지역지구제 변동 등'};
+const facT=()=>FACITEMS[fv('facType')]?fv('facType'):'주거용';
 const C9={s:9},C10={s:10},C11={s:11};
 const pageTitle=(t,o={})=>HD(P(t,{cp:{s:o.s||17,b:1,u:1,sp:o.sp||0,f:o.f||'d'},pp:{al:'CENTER',pv:o.pv||0,nx:o.nx||1600,kn:1},brk:o.brk}),0);
 const HD=(b,lv)=>(b.hd=lv,b);
@@ -977,7 +996,10 @@ function pgOpinion(D){
   return[{t:tsym(c),cp:C10},{t:[ddate(per[0]),'~',ddate(per[1])],cp:C10},{t:c.tqv.toFixed(5),cp:C10},{t:det,cp:{s:9.5},pp:{al:'LEFT',ls:140}}]})],{w:IW,h:1900}));
  x.push(h3('라. 가치형성요인 비교'));
  const F95={s:9.5},grp=(name,items)=>items.map((t,i)=>i===0?[{t:name,rs:items.length,cp:F95},{t,cp:F95}]:[{t,cp:F95}]);
- const FI=FACITEMS[fv('facType')]||FACITEMS['주거용'];
+ const FI=FACITEMS[facT()];
+ const nj=t=>P(t,{cp:{s:9.5},pp:{al:'JUSTIFY',l:1300,ls:170,nx:120}});
+ x.push(nj(`※ “단지외부요인”은 단지를 하나의 부동산으로 보고 단지의 가격수준에 영향을 미치는 요인, “단지내부요인”은 대상이 속한 건물 전체를 기준으로 물건의 가격수준에 영향을 미치는 요인, “호별요인”은 호별 물건에 직접적인 영향을 미치는 층별·위치별·향별 효용 등의 요인, “기타요인”은 참고적으로 아래와 같은 항목 등이 해당하나 담보평가 시 안정선 등을 고려하여 제한적으로 적용함.`),
+  nj(`- 기타요인(${facT()}) : ${FACETC[facT()]}`));
  x.push(TBL([1.4,3.4],[[{t:'구 분',cs:2,bf:box(BLUE),cp:F95}],[{t:'조 건',bf:box(BLUE),cp:F95},{t:'세 부 항 목',bf:box(BLUE),cp:F95}],...FI.flatMap(([n,its])=>grp(n,its))],{w:IW,h:1250}));
  const sy=D.u0.sym||'가';
  sel.forEach(c=>{
