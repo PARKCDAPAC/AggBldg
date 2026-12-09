@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -27,7 +29,8 @@ jobs:
         run: |
           git config user.name "rone-bot"
           git config user.email "rone-bot@users.noreply.github.com"
+          if [ ! -d rone/data ]; then echo "받은 자료 없음"; exit 0; fi
           git add rone/data
           if git diff --cached --quiet; then echo "변동 없음"; exit 0; fi
           git commit -m "R-ONE 자료 갱신 $(TZ=Asia/Seoul date +%Y-%m-%d)"
-          git push
+          git pull --rebase -q && git push
