@@ -170,7 +170,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
 .foot{text-align:center;color:var(--mu);font-size:13px;margin-top:22px}
 @media(max-width:1000px){.shell,.shell.ns,.shell.nm{grid-template-columns:minmax(0,1fr)}.rail{position:static}}
 @media(max-width:640px){.hd .warn{display:none}.brand{font-size:16px}.pill{font-size:12px}.pill i{width:30px;height:30px}.steps::before{top:14px}.card{padding:16px}.big div{font-size:23px}}
-</style>
+.ic{vertical-align:-3px;margin-right:5px}</style>
 </head>
 <body>
 
@@ -214,7 +214,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <div id="tfOut"></div>
   </div>
   <div data-tp="tq" hidden>
-   <div class="bar" style="margin:0 0 8px"><button class="b sm" id="tqAuto2" type="button">📈 한국부동산원 자료로 자동 계산</button><span class="hint" style="margin:0">지역·지수를 고르면 붙여넣기 없이 계산됩니다. 아래는 직접 붙여넣는 방식입니다.</span></div>
+   <div class="bar" style="margin:0 0 8px"><button class="b sm" id="tqAuto2" type="button"><svg class="ic" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.6 8.6A5.6 5.6 0 1 1 11.9 4.1"/><path d="M12.4 1.6v2.8H9.6"/><path d="M8 5.2V8l1.9 1.3"/></svg>한국부동산원 자료로 자동 계산</button><span class="hint" style="margin:0">지역·지수를 고르면 붙여넣기 없이 계산됩니다. 아래는 직접 붙여넣는 방식입니다.</span></div>
    <div class="hint">한국부동산원(R-ONE)에서 지수를 내려받아 기간과 값 두 열(세로) 또는 기간이 한 줄에 나열된 표(가로)를 그대로 붙여넣으세요. 월간·주간·분기 모두 읽습니다.</div>
    <div class="fg">
     <label>지수 종류</label><select id="tqKind"><option value="apt">아파트 매매가격지수</option><option value="vil">연립·다세대 매매가격지수</option><option value="off">오피스텔 매매가격지수</option><option value="rate">상업용 자본수익률 (분기 %)</option></select>
@@ -431,7 +431,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
   </div>
   <div class="card"><h2>시점수정 산정내역</h2>
    <div class="hint">선정한 사례마다 시점수정 계산 결과(산정내역)를 그대로 붙여넣으세요. 「≒ 1.00404」 같은 마지막 값은 시점수정치로, 「( 2026-02-25~2026-04-30 )」은 산정기간으로 자동 반영되고, 붙여넣은 글은 의견서 시점수정 표의 산정내역 칸에 줄바꿈까지 그대로 들어갑니다.</div>
-   <div class="bar" style="margin:6px 0 8px"><button class="b sm" id="tqAuto">📈 지역·지수 골라서 계산 (선정 사례 모두)</button><span class="hint" style="margin:0">한국부동산원 매매가격지수·자본수익률을 자동으로 불러와 계산하고, 결과를 아래 칸에 넣습니다.</span></div>
+   <div class="bar" style="margin:6px 0 8px"><button class="b sm" id="tqAuto"><svg class="ic" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.6 8.6A5.6 5.6 0 1 1 11.9 4.1"/><path d="M12.4 1.6v2.8H9.6"/><path d="M8 5.2V8l1.9 1.3"/></svg>지역·지수 골라서 계산 (선정 사례 모두)</button><span class="hint" style="margin:0">한국부동산원 매매가격지수·자본수익률을 자동으로 불러와 계산하고, 결과를 아래 칸에 넣습니다.</span></div>
    <div id="tqBox" class="tqbox"></div>
   </div>
   <div class="card"><h2>개별요인 비교 근거</h2>
@@ -628,7 +628,7 @@ function drawSel(R){
  $('selNote').textContent=`※ 선정된 사례: ${R.sel.length}건 · 시점수정치 칸을 눌러 바로 입력하거나, 아래 「시점수정 산정내역」에 계산 결과를 붙여넣으세요. `+(res?'주거용: 기준시점 지수 ÷ 거래시점 지수 (한국부동산원 아파트 매매가격지수 등).':'비주거용: (1 + 분기 자본수익률)^경과 분기수 (상업용 부동산 임대동향조사).');
 }
 function drawTq(R){
- $('tqBox').innerHTML=R.sel.length?R.sel.map(c=>`<div class="tqi"><div class="slh"><b>사례 #${c.i+1} · ${esc([c.bn||c.loc,c.dfh].filter(Boolean).join(' '))}${c.date?` (거래시점 ${esc(c.date)})`:''}</b><button class="b s sm" data-tqa="${c.i}" type="button" style="margin-left:auto;margin-right:8px">📈 계산</button><span class="tqv" data-tqv="${c.i}">시점수정치 ${c.tqv.toFixed(5)}${c.tqPer?` · ${esc(c.tqPer.replace('~',' ~ '))}`:''}</span></div><textarea data-tqt="${c.i}" spellcheck="false" placeholder="[ ○○시 ○○구 ] - [ 아파트 ] 매매가격지수&#10;( 2026-02-25~2026-04-30 )&#10;거래사례의 거래시점 : 2026-02-25&#10;적용할 매매가격지수 : 거래시점의 직전달인 2026년 01월지수( 99.1 )를 적용함.&#10;본건평가의 기준시점 : 2026-04-30&#10;적용할 매매가격지수 : 기준시점의 직전달인 2026년 03월지수( 99.5 )를 적용함.&#10;적용할 수익률 : 99.5 / 99.1 ≒ 1.00404">${esc(c.tqText||'')}</textarea></div>`).join('')
+ $('tqBox').innerHTML=R.sel.length?R.sel.map(c=>`<div class="tqi"><div class="slh"><b>사례 #${c.i+1} · ${esc([c.bn||c.loc,c.dfh].filter(Boolean).join(' '))}${c.date?` (거래시점 ${esc(c.date)})`:''}</b><button class="b s sm" data-tqa="${c.i}" type="button" style="margin-left:auto;margin-right:8px"><svg class="ic" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.6 8.6A5.6 5.6 0 1 1 11.9 4.1"/><path d="M12.4 1.6v2.8H9.6"/><path d="M8 5.2V8l1.9 1.3"/></svg>계산</button><span class="tqv" data-tqv="${c.i}">시점수정치 ${c.tqv.toFixed(5)}${c.tqPer?` · ${esc(c.tqPer.replace('~',' ~ '))}`:''}</span></div><textarea data-tqt="${c.i}" spellcheck="false" placeholder="[ ○○시 ○○구 ] - [ 아파트 ] 매매가격지수&#10;( 2026-02-25~2026-04-30 )&#10;거래사례의 거래시점 : 2026-02-25&#10;적용할 매매가격지수 : 거래시점의 직전달인 2026년 01월지수( 99.1 )를 적용함.&#10;본건평가의 기준시점 : 2026-04-30&#10;적용할 매매가격지수 : 기준시점의 직전달인 2026년 03월지수( 99.5 )를 적용함.&#10;적용할 수익률 : 99.5 / 99.1 ≒ 1.00404">${esc(c.tqText||'')}</textarea></div>`).join('')
   :'<div class="hint">위 사례 선택 표에서 사례를 선정하면 사례마다 붙여넣기 칸이 생깁니다.</div>';
 }
 /* 개별요인 근거 */
