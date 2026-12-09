@@ -218,7 +218,7 @@
 .rtq input,.rtq select,.rtq textarea{font:inherit;border:1px solid var(--ln);border-radius:7px;padding:6px 8px;background:#fff;color:inherit;width:100%}
 .rtq .basis{font-size:12.5px;color:var(--mu);margin:4px 0 8px}
 .rtq .rbox{border:1px solid var(--ln);border-radius:8px;max-height:210px;overflow:auto;margin-top:4px}
-.rtq table{border-collapse:collapse;width:100%;font-size:13px}
+.rtq table{border-collapse:collapse;width:100%;font-size:13px}.rtq td,.rtq th{text-align:left!important;background:none}
 .rtq .rbox td{padding:4px 8px;border-bottom:1px solid #f0f2f4;cursor:pointer;white-space:nowrap}
 .rtq .rbox tr:hover td{background:#f3f8f8}.rtq .rbox tr.on td{background:#dff0ef;font-weight:600}
 .rtq .rsel{font-size:12.5px;color:var(--ac);font-weight:600}
@@ -273,7 +273,7 @@
       <div class="foot" data-x="foot"></div>`;
     const $ = k => box.querySelector(`[data-x="${k}"]`);
     if (st.cases.length) {
-      $('dates').innerHTML = `<table class="cases"><thead><tr><th>사례</th><th>거래시점</th><th>시점수정치</th></tr></thead><tbody>${st.cases.map((c, i) => `<tr><td>${esc(c.label || c.id)}</td><td><input data-c="${i}" value="${esc(c.d0 || '')}" placeholder="YYYY.MM.DD"></td><td data-cv="${i}">-</td></tr>`).join('')}</tbody></table>`;
+      $('dates').innerHTML = `<table class="cases"><thead><tr><th>구분</th><th>거래시점 · 기준일</th><th>시점수정치</th></tr></thead><tbody>${st.cases.map((c, i) => `<tr><td>${esc(c.label || c.id)}</td><td><input data-c="${i}" value="${esc(c.d0 || '')}" placeholder="YYYY.MM.DD"></td><td data-rcv="${i}">-</td></tr>`).join('')}</tbody></table>`;
     }
     $('d0') && ($('d0').value = st.d0); $('d1').value = st.d1; $('dec').value = String(st.dec);
 
@@ -335,7 +335,7 @@
         st.many = [];
         for (const [i, c] of st.cases.entries()) {
           const r = await calc({ ...base, d0: c.d0 }); st.many[i] = r;
-          const td = box.querySelector(`[data-cv="${i}"]`); if (td) { td.textContent = r.err ? '—' : r5(r.v); td.title = r.err || ''; td.className = r.err ? 'er' : ''; }
+          const td = box.querySelector(`[data-rcv="${i}"]`); if (td) { td.textContent = r.err ? '—' : r5(r.v); td.title = r.err || ''; td.className = r.err ? 'er' : ''; }
         }
         const ok = st.many.filter(r => !r.err);
         $('res').innerHTML = `<div class="fig"><span class="cap">계산된 사례</span><b>${ok.length}/${st.cases.length}</b></div>
