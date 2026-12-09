@@ -262,7 +262,8 @@ function computeTM(S) {
   const o = base(S), T = S.tm, D = S.dec, f = S.fin, n = f.years.length - 1, sales = f.sales.map(num);
   o.cogsOpts.wavg = o.cogsOpts.w12; o.sgaOpts.wavg = o.sgaOpts.w12;
   o.cogsDec = o.pick(o.cogsR, T.cogsMode === 'wavg' ? 'w12' : T.cogsMode, T.cogsManual);
-  o.sgaDec = o.pick(o.sgaR, T.sgaMode === 'wavg' ? 'w12' : T.sgaMode, T.sgaManual);
+  o.sgaBase = o.pick(o.sgaR, T.sgaMode === 'wavg' ? 'w12' : T.sgaMode, T.sgaManual);
+  o.sgaDec = o.sgaBase + num(T.sgaAdd);
   o.g = T.growthMode === 'manual' ? num(T.growth) : o.gOpts[T.growthMode];
   o.salesOpts = { last: sales[n], avg3: avg(sales), avg2: avg(sales.slice(-2)) };
   o.base = T.baseMode === 'manual' ? num(T.baseManual) : o.salesOpts[T.baseMode];
@@ -331,7 +332,7 @@ const IND_C = {
 const BLANK_FIN = y => ({ years: [y - 2, y - 1, y], sales: Z3(), cogs: Z3(), sga: Z3(), dep: Z3(), noi: Z3(), noe: Z3(), itax: Z3(), cur: Z3(), quick: Z3(), cash: Z3(), inv: Z3(), noncur: Z3(), invest: Z3(), tang: Z3(), intang: Z3(), othernc: Z3(), deposit: Z3(), curL: Z3(), ncL: Z3(), stB: Z3(), ltB: Z3(), cap: Z3() });
 const BASE_INFO = { asset: '영업권', company: '', rep: '', client: '', owner: '', purpose: '일반거래(시가참조)', submitTo: '', basisValue: '시장가치', cond: '-', listBasis: '귀 제시목록 등', reportNo: '', openDate: '', addr: '', bizNo: '', bizKind: '', bizType: '', baseDate: '', surveyFrom: '', surveyTo: '', writeDate: '', entity: 'personal', history: [], customers: '-', suppliers: '-', note: '-', regNo: '', appNo: '', pubDate: '', goods: '' };
 const BASE_GW = { baseMode: 'last', months: 12, baseManual: 0, g1: 0.03, g2: 0.01, years: 5, cogsMode: 'last', cogsManual: 0, sgaMode: 'last', sgaManual: 0, sgaAdd: 0, sgaAddNote: '', depMode: 'manual', depManual: 0, wcMode: 'ind3', wcManual: 0, cashMode: 'ratio', cashRatio: 0.0735, cashManual: 0, depositAdj: 0, revalAdj: 0, sgaBasis: '및 동종업계 추세와 대표자의 예상급여 및 대표자의 카드내역 등을 반영하며', oicNote1: '관계자 인터뷰 등을 통하여  그 가격수준이 기준시점에서의 시장가치에 부합하는지 검토하였으며, ', oicNote2: '유형고정자산으로 토지, 건물은 없으므로' };
-const BASE_TM = { ratio: 1, excl: 0, baseMode: 'last', baseManual: 0, growthMode: 'manual', growth: 0.03, cogsMode: 'avg3', cogsManual: 0, sgaMode: 'avg3', sgaManual: 0, nbMode: 'ind3', nbManual: 0, life: 10, startDate: '2026-01-01', adjRateMode: 'erm', adjRate: 0, monthsMode: 'auto', months: 0 };
+const BASE_TM = { sgaAdd: 0, ratio: 1, excl: 0, baseMode: 'last', baseManual: 0, growthMode: 'manual', growth: 0.03, cogsMode: 'avg3', cogsManual: 0, sgaMode: 'avg3', sgaManual: 0, nbMode: 'ind3', nbManual: 0, life: 10, startDate: '2026-01-01', adjRateMode: 'erm', adjRate: 0, monthsMode: 'auto', months: 0 };
 const BASE_DEC = { rfMode: 'avg', rf: 0, erm: 0.15, beta: 1, prem: 0.03, kdMode: 'bbb', kd: 0, wdMode: 'ind3b', wdManual: 0, taxMode: 'auto', roundMode: 'm10', finalManual: 0 };
 const mk = (o) => ({ v: 2, info: { ...BASE_INFO, ...o.info }, fin: { ...BLANK_FIN(2025), ...o.fin }, ind: { ...IND_C, ...o.ind }, mkt: o.mkt, dec: { ...BASE_DEC, ...o.dec }, gw: { ...BASE_GW, ...o.gw }, tm: { ...BASE_TM, ...o.tm }, contrib: o.contrib || { base: 0.25, items: ITEMS_TM.map(([g, n, w]) => ({ g, n, w, s: 1 })) }, range: { target: 0, how: 'rss' }, memo: '' });
 
@@ -362,7 +363,7 @@ const SAMPLES = {
     contrib: { base: 0.25, items: ITEMS_TM.map(([g, n, w], i) => ({ g, n, w, s: [0.75, 0.75, 0.75, 0.75, 1, 1, 0.75, 1, 1.25, 1, 0.75, 1, 1, 1, 1.25][i] })) },
   }),
 };
-const BLANK = (asset = '영업권') => { const y = new Date().getFullYear() - 1, s = mk({ info: { asset, entity: asset === '상표권' ? 'corp' : 'personal' }, fin: BLANK_FIN(y), ind: { name: '', debtName: '', years: [y - 2, y - 1, y], sales: Z3(), cogs: Z3(), sga: Z3(), assets: Z3(), equity: Z3(), stB: Z3(), ltB: Z3(), depAm: Z3(), invT: Z3(), arT: Z3(), apT: Z3() }, mkt: { years: [y - 2, y - 1, y], gdp: Z3(), rf: Z3(), bbb: Z3() }, dec: { roundMode: 'm10' } }); s.tm.startDate = `${y + 1}-01-01`; return s; };
+const BLANK = (asset = '영업권') => { const y = new Date().getFullYear() - 1, s = mk({ info: { asset, entity: asset === '상표권' ? 'corp' : 'personal' }, fin: BLANK_FIN(y), ind: { name: '', debtName: '', years: [y - 2, y - 1, y], sales: Z3(), cogs: Z3(), sga: Z3(), assets: Z3(), equity: Z3(), stB: Z3(), ltB: Z3(), depAm: Z3(), invT: Z3(), arT: Z3(), apT: Z3() }, mkt: { years: [y - 2, y - 1, y], gdp: Z3(), rf: Z3(), bbb: Z3() }, dec: { roundMode: 'm10' } }); s.tm.startDate = `${y + 1}-01-01`; s.gw.sgaAdd = 0.045; s.tm.sgaAdd = 0.045; s.gw.sgaAddNote = '동종업계 급여 수준을 고려한 대표자 급여(매출액 대비 4.5%)를 반영하였음.'; return s; };
 
 {
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -506,7 +507,7 @@ $('#main').innerHTML = `
   <div class="card"><h2>비용 구조와 초과이익률</h2><p class="sub">초과이익률 = (1 − 매출원가율 − 판관비율) − 무브랜드 영업이익률</p>
     <div class="grid">
       ${sel('tm.cogsMode', '매출원가율', MODES, 'cogsOpts')}${show('tm.cogsMode=manual', pctF('tm.cogsManual', '매출원가율 직접'))}
-      ${sel('tm.sgaMode', '판관비율', MODES, 'sgaOpts')}${show('tm.sgaMode=manual', pctF('tm.sgaManual', '판관비율 직접'))}
+      ${sel('tm.sgaMode', '판관비율(기준)', MODES, 'sgaOpts')}${show('tm.sgaMode=manual', pctF('tm.sgaManual', '판관비율 직접'))}${pctF('tm.sgaAdd', '판관비율 가산(대표자급여 등)')}
       ${sel('tm.nbMode', '무브랜드 영업이익률', [['ind3', '동종업계 3년 평균'], ['indLast', '동종업계 최근 연도'], ['manual', '직접 입력']], 'nbOpts')}${show('tm.nbMode=manual', pctF('tm.nbManual', '무브랜드 영업이익률 직접'))}
     </div>
     <div class="pick">${box('추정 영업이익률', 'opMargin')}${box('무브랜드 영업이익률', 'nb')}${box('초과이익률', 'excess', 'pct4', 'hl', '<span class="note warn" data-o="excessWarn" data-f="raw"></span>')}</div>
@@ -676,7 +677,7 @@ function update() {
   const gw = isGW();
   document.body.classList.toggle('gw', gw); document.body.classList.toggle('tm', !gw);
   O = compute(S);
-  O.sgaAddV = nm(S.gw.sgaAdd); O.opM = 1 - (O.cogsDec || 0) - (O.sgaDec || 0);
+  O.sgaAddV = nm(isGW() ? S.gw.sgaAdd : S.tm.sgaAdd); O.opM = 1 - (O.cogsDec || 0) - (O.sgaDec || 0);
   O.excessWarn = !gw && O.excess <= 0 ? '초과이익률이 0 이하라 가치가 나오지 않아요' : '';
   $$('[data-o]').forEach(el => { el.textContent = (FMT[el.dataset.f] || won)(get(O, el.dataset.o)); });
   $$('select[data-ot]').forEach(s => { const src = get(O, s.dataset.ot) || {}; [...s.options].forEach(op => { const v = src[op.value]; op.textContent = op.dataset.l + (v != null && Number.isFinite(v) ? ' · ' + FMT[s.dataset.of](v) : ''); }); });
@@ -946,7 +947,7 @@ function repTM() {
   ${T(['구분', '1', '2', '3', '평균'].map((h, k) => k && k < 4 ? y[k - 1] : h), [['본건 매출증가율', ...O.growth.map(v => pct(v)), pct(O.gOpts.own)], [`${esc(S.ind.name)} 매출증가율`, ...O.iGrowth.map(v => pct(v)), pct(O.gOpts.ind)], ['실질 경제성장률', ...S.mkt.gdp.map(v => pct(v, 3)), pct(O.gOpts.gdp)]])}
   <p>매출 성장률을 <b>${pct(O.g)}</b>로 결정하였고, 기준 관련 매출액은 ${won(O.relSales)}원이다.</p>
   <h2>Ⅲ. 영업이익과 초과이익률</h2>
-  ${T(['구분', ...y, '결정'], [['본건 매출원가율', ...O.cogsR.map(v => pct(v)), pct(O.cogsDec)], ['본건 판관비율', ...O.sgaR.map(v => pct(v)), pct(O.sgaDec)], [`${esc(S.ind.name)} 영업이익률(무브랜드)`, ...O.iOpR.map(v => pct(v)), pct(O.nb)]])}
+  ${T(['구분', ...y, '결정'], [['본건 매출원가율', ...O.cogsR.map(v => pct(v)), pct(O.cogsDec)], ['본건 판관비율', ...O.sgaR.map(v => pct(v)), `${pct(O.sgaBase)} + 가산 ${pct(S.tm.sgaAdd)}`], [`${esc(S.ind.name)} 영업이익률(무브랜드)`, ...O.iOpR.map(v => pct(v)), pct(O.nb)]])}
   <p>추정 영업이익률 ${pct(O.opMargin, 4)} − 무브랜드 영업이익률 ${pct(O.nb, 4)} = 초과이익률 <b>${pct(O.excess, 4)}</b></p>
   <h2>Ⅳ. 할인율</h2>
   ${T(['항목', '값'], [['Rf', pct(O.rf)], ['E(Rm)', pct(S.dec.erm)], ['β', S.dec.beta], ['위험프리미엄', pct(S.dec.prem)], ['자기자본비용', pct(O.ke)], ['세후 타인자본비용', `${pct(O.kd)} × (1 − ${pct(O.taxAvg)}) = ${pct(O.kdAT)}`], ['타인자본비율', pct(O.wd)], ['<b>WACC</b>', `<b>${pct(O.wacc)}</b>`]])}
@@ -979,7 +980,8 @@ const LEV = {
   ],
   tm: [
     { id: 'cogs', l: '매출원가율', t: 'pct', g: o => o.cogsDec, a: (s, v) => { s.tm.cogsMode = 'manual'; s.tm.cogsManual = v; }, lo: 0, hi: 1 },
-    { id: 'sga', l: '판관비율', t: 'pct', g: o => o.sgaDec, a: (s, v) => { s.tm.sgaMode = 'manual'; s.tm.sgaManual = v; }, lo: 0, hi: 1 },
+    { id: 'sga', l: '판관비율(재무제표 기준)', t: 'pct', g: o => o.sgaBase, a: (s, v) => { s.tm.sgaMode = 'manual'; s.tm.sgaManual = v; }, lo: 0, hi: 1 },
+    { id: 'sgaAdd', l: '판관비 가산 (대표자급여 등)', t: 'pct', g: () => nm(S.tm.sgaAdd), a: (s, v) => { s.tm.sgaAdd = v; }, lo: 0, hi: 0.6 },
     { id: 'nb', l: '무브랜드 영업이익률', t: 'pct', g: o => o.nb, a: (s, v) => { s.tm.nbMode = 'manual'; s.tm.nbManual = v; }, lo: -0.2, hi: 0.5 },
     { id: 'g', l: '매출 성장률', t: 'pct', g: o => o.g, a: (s, v) => { s.tm.growthMode = 'manual'; s.tm.growth = v; }, lo: -0.1, hi: 0.3 },
     { id: 'prem', l: '위험프리미엄 (WACC)', t: 'pct', g: () => nm(S.dec.prem), a: (s, v) => { s.dec.prem = v; }, lo: 0, hi: 0.3 },
@@ -996,8 +998,8 @@ function autoRange(o) {
   const co = x => fin3([x.last, x.avg3, x.w12]);
   r.cogs = band(co(o.cogsOpts), b('cogs'), 0.005);
   r.sga = band(co(o.sgaOpts), b('sga'), 0.005);
+  { const sa = b('sgaAdd'); r.sgaAdd = { low: sa + 0.005, high: Math.max(0, sa - 0.005) }; }
   if (isGW()) {
-    const sa = b('sgaAdd'); r.sgaAdd = { low: sa + 0.005, high: Math.max(0, sa - 0.005) };
     r.g1 = { low: Math.max(0, o.g1 - 0.005), high: o.g1 + 0.005 };
     r.g2 = { low: Math.max(0, o.g2 - 0.005), high: o.g2 + 0.005 };
     r.cash = { low: o.cashTarget * 1.2, high: o.cashTarget * 0.8 };
