@@ -1683,5 +1683,101 @@ $('tqCopy').onclick=async()=>{try{await navigator.clipboard.writeText(TQRES.map(
 blank();listSaved();
 }
 </script>
+<script>
+/* ===== 접수표 붙여넣기 · 자동 인식 (집합건물·토지건물 공통) ===== */
+(function () {
+  const g = id => document.getElementById(id);
+  const host = g('pdfRun') && g('pdfRun').closest('.card');
+  if (!host) return;
+  const card = document.createElement('div');
+  card.className = 'card'; card.id = 'rcvCard';
+  card.innerHTML = '<h2>접수표 붙여넣기 · 자동 인식</h2>'
+    + '<div class="rcvbox" id="rcvBox" tabindex="0" role="button" aria-label="접수표 그림 붙여넣기"><b>여기를 누르고 Ctrl+V (맥은 ⌘+V)로 접수표 캡처를 붙여넣으세요</b><span class="hint" style="margin:0">끌어다 놓거나 눌러서 그림·PDF를 골라도 됩니다 · 붙이면 바로 인식해서 접수번호·의뢰인·의뢰일·평가목적·제출처·기준시점·감정평가사·수수료를 채워요</span><div id="rcvPrev"></div></div>'
+    + '<input type="file" id="rcvIn" accept="image/*,application/pdf,.pdf" multiple hidden>'
+    + '<div class="bar" style="margin-top:8px"><button class="b g" id="rcvRun" disabled>다시 인식</button><span class="hint" id="rcvMsg" style="margin:0" role="status"></span></div>'
+    + '<div class="hint" style="margin:6px 0 0">위 「API 키」를 함께 씁니다. 접수표 그림은 인식할 때 Anthropic API로만 전송됩니다.</div>';
+  host.after(card);
+  const st = document.createElement('style');
+  st.textContent = '.rcvbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:110px;border:2px dashed var(--bd);border-radius:12px;cursor:pointer;text-align:center;padding:14px}.rcvbox:hover,.rcvbox.on,.rcvbox:focus{border-color:var(--te);background:var(--tel);outline:none}#rcvPrev{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}#rcvPrev img{height:110px;border:1px solid var(--bd);border-radius:6px;background:#fff}';
+  document.head.appendChild(st);
+
+  let files = [];
+  const msg = t => { g('rcvMsg').textContent = t; };
+  const isPdf = f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name || '');
+  function toB64(blob) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(blob); }); }
+  function shrink(f) { return new Promise((ok) => { if (f.size < 3.5 * 1024 * 1024) return ok(f); const im = new Image(); im.onload = () => { const sc = Math.min(1, 2000 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * sc); cv.height = Math.round(im.height * sc); const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(im, 0, 0, cv.width, cv.height); cv.toBlob(b => ok(b || f), 'image/jpeg', 0.88); }; im.onerror = () => ok(f); im.src = URL.createObjectURL(f); }); }
+
+  function add(list) {
+    const fs = [...list].filter(f => /^image\//.test(f.type) || isPdf(f));
+    if (!fs.length) { msg('접수표는 그림(캡처)이나 PDF로 넣어 주세요.'); return; }
+    files = fs;
+    g('rcvPrev').innerHTML = '';
+    fs.forEach(f => { if (/^image\//.test(f.type)) { const img = document.createElement('img'); img.src = URL.createObjectURL(f); img.alt = '접수표'; g('rcvPrev').append(img); } else { const s = document.createElement('span'); s.className = 'hint'; s.textContent = f.name; g('rcvPrev').append(s); } });
+    g('rcvRun').disabled = false;
+    run();
+  }
+
+  const SCH = { no: '접수번호(문서번호)', client: '의뢰인', reqDate: '접수일·의뢰일 YYYYMMDD', purpose: '평가목적 (예: 일반거래(시가참고), 담보, 경매)', submit: '제출처', baseDate: '기준시점(가격시점) YYYYMMDD', appraiser: '담당 감정평가사', reviewer: '심사자', owner: '소유자', title: '건명·물건 표시', reqRef: '의뢰기관 공문번호', repRef: '의뢰인 측 담당자·부서(회보서 참조란)', fee: '감정평가수수료 공급가액(부가세 제외, 원 숫자)', travel: '여비(원)', survey: '물건조사비(원)', docs: '공부발급비(원)', etc: '기타실비(원)', special: '특별용역비(원)', paid: '착수금·기납부액(원)', vat: '부가세 포함·별도면 yes, 면세·없음이면 no, 모르면 빈 문자열', memo: '기타 특이사항 한 줄' };
+
+  const money = v => { const n = Math.round(parseFloat(String(v ?? '').replace(/[^\d.\-]/g, ''))); return Number.isFinite(n) && n > 0 ? n.toLocaleString('ko-KR') : ''; };
+  const okv = v => v != null && String(v).trim() && !/^[-0]$/.test(String(v).trim());
+  function setK(k, v, opt) {
+    const el = document.querySelector(`[data-k="${k}"]`); if (!el || !okv(v)) return false;
+    let val = String(v).trim();
+    if (opt === 'date') { const d = val.replace(/\D/g, ''); if (d.length !== 8) return false; val = typeof dfix === 'function' ? dfix(d) : `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}`; }
+    if (el.tagName === 'SELECT') { const o = [...el.options].find(o => o.value === val || o.text === val); if (!o) return false; el.value = o.value; el.dispatchEvent(new Event('change', { bubbles: true })); }
+    else { el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); }
+    el.classList.add('filled'); setTimeout(() => el.classList.remove('filled'), 2500);
+    return true;
+  }
+
+  async function run() {
+    const key = ((g('apiKey') && g('apiKey').value) || (() => { try { return localStorage.getItem('exactc_apikey') || ''; } catch (e) { return ''; } })()).trim();
+    if (!/^sk-ant-/.test(key)) { msg('위 「API 키」를 먼저 넣어 주세요. 넣은 뒤 「다시 인식」을 누르면 됩니다.'); return; }
+    if (!files.length) { msg('접수표를 먼저 붙여넣으세요.'); return; }
+    const btn = g('rcvRun'); btn.disabled = true; btn.textContent = '인식 중…'; msg('접수표를 읽는 중입니다 (보통 10~40초).');
+    try {
+      const content = [];
+      for (const f of files) {
+        if (isPdf(f)) content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: await toB64(f) } });
+        else { const b = await shrink(f); content.push({ type: 'image', source: { type: 'base64', media_type: b.type || 'image/png', data: await toB64(b) } }); }
+      }
+      content.push({ type: 'text', text: '첨부는 감정평가법인의 감정평가 접수표(의뢰서) 캡처입니다. 아래 구조의 JSON 객체 하나만 출력하세요. 접수표에서 확인되지 않는 값은 빈 문자열로 두고 추측하지 마세요. 날짜는 YYYYMMDD 8자리, 금액은 쉼표 없는 원 단위 숫자.\n' + JSON.stringify(SCH, null, 1) });
+      const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 2000, messages: [{ role: 'user', content }] }) });
+      const j = await res.json(); if (!res.ok) throw new Error(j?.error?.message || ('HTTP ' + res.status));
+      const txt = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join(''), m = txt.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error('인식 결과를 해석하지 못했습니다.');
+      const o = JSON.parse(m[0]), got = [];
+      const put = (k, v, lab, opt) => { if (setK(k, v, opt)) got.push(lab); };
+      put('no', o.no, '접수번호'); put('client', o.client, '의뢰인'); put('reqDate', o.reqDate, '의뢰일', 'date');
+      put('purpose', o.purpose, '평가목적'); put('submit', o.submit, '제출처'); put('baseDate', o.baseDate, '기준시점', 'date');
+      put('appraiser', o.appraiser, '감정평가사'); put('reviewer', o.reviewer, '심사자');
+      if (!(document.querySelector('[data-k="owner"]') || {}).value) put('owner', o.owner, '소유자');
+      put('titleOv', o.title, '건명'); put('reqRef', o.reqRef, '공문번호'); put('repRef', o.repRef, '참조');
+      const fee = money(o.fee);
+      if (fee) {
+        if (document.querySelector('[data-k="feeK"]')) { setK('feeK', 'man'); put('feeMan', fee, '수수료'); }
+        else if (document.querySelector('[data-k="feeMode"]')) { setK('feeMode', '직접입력'); put('feeMan', fee, '수수료'); }
+      }
+      [['feeTravel', o.travel, '여비'], ['feeSurvey', o.survey, '물건조사비'], ['feeDocs', o.docs, '공부발급비'], ['feeEtc', o.etc, '기타실비'], ['feeSpecial', o.special, '특별용역비'], ['feePaid', o.paid, '착수금']].forEach(([k, v, l]) => { const mv = money(v); if (mv) put(k, mv, l); });
+      if (o.vat === 'yes') put('feeVat', '10% 포함', '부가세'); else if (o.vat === 'no') put('feeVat', '포함 안 함', '부가세');
+      if (typeof sync === 'function') try { sync(); } catch (e) { }
+      msg(got.length ? `채웠어요: ${got.join(', ')}. 연두색으로 깜빡인 칸을 확인하세요.` + (o.memo ? ` (특이사항: ${o.memo})` : '') : '접수표에서 채울 값을 찾지 못했어요.');
+    } catch (err) {
+      msg(err instanceof TypeError ? '⚠ 이 페이지에서는 외부 API 연결이 막혀 있습니다. 본인 사이트(GitHub Pages)에서 여세요.' : '⚠ 인식 실패: ' + err.message);
+    } finally { btn.disabled = !files.length; btn.textContent = '다시 인식'; }
+  }
+
+  const box = g('rcvBox');
+  box.addEventListener('click', e => { if (e.target.tagName !== 'IMG') g('rcvIn').click(); });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); g('rcvIn').click(); } });
+  g('rcvIn').addEventListener('change', e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) add(l); });
+  box.addEventListener('paste', e => { const fl = [...((e.clipboardData && e.clipboardData.files) || [])]; if (fl.length) { e.preventDefault(); add(fl); } });
+  ['dragenter', 'dragover'].forEach(t => box.addEventListener(t, e => { e.preventDefault(); box.classList.add('on'); }));
+  ['dragleave', 'drop'].forEach(t => box.addEventListener(t, e => { e.preventDefault(); box.classList.remove('on'); }));
+  box.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) add(e.dataTransfer.files); });
+  g('rcvRun').onclick = run;
+})();
+</script>
 </body>
 </html>
